@@ -470,6 +470,9 @@ function evCard(e){
     <div class="tm ${s?'':'no'}">${s?esc(s):"時間<br>未定"}${en?`<small>〜${esc(en)}</small>`:""}</div>
     <div class="info"><div>${gpill(e.g)}${st==="live"?'<span class="now">開催中</span>':''}${marks(e)}</div><div class="t">${esc(cleanTitle(e.t))}</div>${e.v||e.c?`<div class="v">${PIN}<span>${esc(e.v||"会場未定")}</span>${e.c&&e.c!=="不明"&&!(e.v||"").includes(e.c)?`<span class="city">${esc(e.c)}</span>`:""}</div>`:""}${(e.up||[]).length?`<div class="upd">📝 「${esc(e.up[e.up.length-1].from)}」の詳しい内容が出ました</div>`:""}</div></button>`;
 }
+// 開場・開演の時間（分かっているものだけ）
+const doorsOf=evs=>{ const o=evs.find(e=>e.op)?.op||"", st=evs.find(e=>e.st)?.st||""; return [o,st]; };
+const doorsText=evs=>{ const [o,st]=doorsOf(evs); return [o&&`開場 ${o}`, st&&`開演 ${st}`].filter(Boolean).join("／"); };
 function clusterCard(c){
   const gs=[...new Set(c.evs.map(e=>e.g))];
   if(gs.length<2) return c.evs.map(evCard).join("");
@@ -480,7 +483,7 @@ function clusterCard(c){
     return `<button type="button" class="ttr ${st} ${going.has(key(e))?'mine':''}" data-i="${DATA.events.indexOf(e)}"><span class="tm2">${a?esc(a):"未定"}${b?`<small>〜${esc(b)}</small>`:""}</span>${gpill(e.g)}<span class="mks">${st==="live"?'<span class="now">出演中</span>':''}${marks(e)}</span></button>`; };
   const SHOW=5; const head=c.evs.slice(0,SHOW).map(row).join(""), rest=c.evs.slice(SHOW);
   return `<div class="evc ${alldone?'done':''}"><div class="evh"><div class="evk">${gs.length}組が出演${live?' <span class="now">開催中</span>':''}</div><div class="evt">${esc(clusterTitle(c))}</div>
-    <div class="evm">${s?`<span>${CLOCK}${esc(s)}${en&&en!==s?`〜${esc(en)}`:""}</span>`:""}${v?`<span>${PIN}${esc(v)}</span>`:""}${city&&!v.includes(city)?`<span class="city">${esc(city)}</span>`:""}</div></div>
+    <div class="evm">${s?`<span>${CLOCK}${esc(s)}${en&&en!==s?`〜${esc(en)}`:""}</span>`:""}${doorsText(c.evs)?`<span class="drs">${esc(doorsText(c.evs))}</span>`:""}${v?`<span>${PIN}${esc(v)}</span>`:""}${city&&!v.includes(city)?`<span class="city">${esc(city)}</span>`:""}</div></div>
     <div class="tt">${head}${rest.length?`<details><summary>ほか${rest.length}組を見る<span class="chev">▾</span></summary>${rest.map(row).join("")}</details>`:""}</div></div>`;
 }
 function emptyMsg(){ return `<div class="empty">${fmode==="oshi"&&!oshi.size?"マイページから推しグループを選んでください":fmode==="pick"&&!pick.size?"「グループを選ぶ」から見たいグループを選んでください":"この日の予定はありません"}</div>`; }
@@ -1249,3 +1252,16 @@ function openPlan(e){ planEv=e; planTab=(PLANS[planKey(e)]||{}).items?.length?"m
     if(t.dataset.pmemo){ (p.memo=p.memo||{})[t.dataset.pmemo]=t.value; savePlans(); }
     if(t.id==="pnote"){ p.note=t.value; savePlans(); } });
 })();
+
+/* ===== 開場・開演の時間（2026-12-13） ===== */
+const _openSheetDR=openSheet;
+openSheet=function(e){ _openSheetDR(e); const sh=document.getElementById("sheet"); const [o,st]=doorsOf(lineupOf(e).length?lineupOf(e):[e]);
+  if(!o&&!st) return; const rows=[...sh.querySelectorAll(".row")]; const tr=rows.find(r=>r.firstElementChild&&r.firstElementChild.textContent==="時間");
+  const h=(o?`<div class="row"><span>開場</span><span>${esc(o)}</span></div>`:"")+(st?`<div class="row"><span>開演</span><span>${esc(st)}</span></div>`:""); tr?tr.insertAdjacentHTML("afterend",h):sh.querySelector("h2")?.insertAdjacentHTML("afterend",h); };
+const _evCardDR=evCard;
+evCard=function(e){ const h=_evCardDR(e); const d=doorsText([e]); if(!d) return h;
+  return h.replace(/(<div class="t">[\s\S]*?<\/div>)/,`$1<div class="drs1">${esc(d)}</div>`); };
+const _renderPlanDR=renderPlan;
+renderPlan=function(){ _renderPlanDR(); if(!planEv) return; const d=doorsText(lineupOf(planEv)); if(!d) return;
+  const sm=document.querySelector("#plan .phead small"); if(sm) sm.insertAdjacentHTML("afterend",`<small class="pdr">${esc(d)}</small>`);
+  requestAnimationFrame(()=>{ const hd=document.querySelector("#plan .phead"), tb=document.querySelector("#plan .ptabs"); if(hd&&tb&&hd.offsetHeight) tb.style.top=hd.offsetHeight+"px"; }); };
