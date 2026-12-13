@@ -587,7 +587,7 @@ function memoHtml(k){
   return `<div class="memo" id="memo"><div class="memoh">📝 ライブの記録 <small>この端末にだけ保存</small></div>
     <div class="chk"><span>撮ったチェキ</span><div class="ctr"><button type="button" data-mc="-1" aria-label="1枚減らす">−</button><b id="mcnt">${m.c||0}</b><span>枚</span><button type="button" data-mc="1" aria-label="1枚増やす">＋</button></div></div>
     <label class="mlab" for="mtext">話したこと・メモ</label>
-    <textarea id="mtext" rows="4" autocomplete="off" autocorrect="on" placeholder="例：新曲の話をした、髪型をほめてもらった">${esc(m.m||"")}</textarea>
+    <textarea id="mtext" rows="4" autocomplete="off" autocorrect="on" data-form-type="other" name="chat-note" placeholder="例：新曲の話をした、髪型をほめてもらった">${esc(m.m||"")}</textarea>
     <div class="phs" id="phs"></div>
     <label class="addph"><input type="file" id="phin" accept="image/*" multiple hidden>＋ 写真を追加（チェキの写真など）</label></div>`;
 }
@@ -1039,7 +1039,7 @@ function ckHtml(){ const m=memoOf(memoKey)||{}; const ck=ckOf(m); const names=Ob
   return `<div class="ckbox" id="ckbox"><div class="ckh"><span>撮ったチェキ</span><b>${m.c||0}枚</b></div>
    ${names.map(n=>`<div class="ckr"><span class="ckn${n===NONAME?" nn":""}">${esc(n)}</span><div class="ctr"><button type="button" data-ck="${esc(n)}" data-d="-1" aria-label="1枚減らす">−</button><b>${ck[n]}</b><span>枚</span><button type="button" data-ck="${esc(n)}" data-d="1" aria-label="1枚増やす">＋</button></div></div>`).join("")}
    ${sug.length?`<div class="cks"><small>前に撮ったメンバー</small>${sug.map(n=>`<button type="button" class="chip" data-ck="${esc(n)}" data-d="1">＋ ${esc(n)}</button>`).join("")}</div>`:""}
-   <div class="cka"><input type="text" id="ckin" maxlength="20" placeholder="一緒に撮ったメンバーの名前" autocomplete="off" enterkeyhint="done"><button type="button" data-ckadd="1">追加</button></div></div>`; }
+   <div class="cka"><input type="text" id="ckin" maxlength="20" placeholder="一緒に撮ったメンバー" autocomplete="off" autocorrect="off" data-form-type="other" enterkeyhint="done"><button type="button" data-ckadd="1">追加</button></div></div>`; }
 const _memoHtmlCk=memoHtml;
 memoHtml=function(k){ const h=_memoHtmlCk(k); const i=h.indexOf('<div class="chk">'), j=h.indexOf('<label class="mlab"'); return i<0||j<0?h:h.slice(0,i)+ckHtml()+h.slice(j); };
 function ckBump(n,d){ n=guard(String(n||"").trim()).slice(0,20); if(!n){ toast("メンバーの名前を入れてください"); return; }
@@ -1137,7 +1137,9 @@ document.addEventListener("click", ev=>{ const t=ev.target; if(!t.closest) retur
     v.innerHTML=`<img src="${rp.dataset.rview}" alt="記録した写真"><div class="phcap">${md(i.d)}(${WD[dow(i.d)]}) ${esc(i.g)}<br>${esc(cleanTitle(i.t))}</div><button type="button" class="x" data-a="phclose" aria-label="閉じる">×</button>`; v.style.display="flex"; return; }
   const ug=t.closest("button[data-ungo]"); if(ug){ ev.stopImmediatePropagation(); if(!confirm("このライブを「行ったライブ」から外しますか？（メモ・写真は残ります）")) return; going.delete(ug.dataset.ungo); save(); closeSheet(); toast("外しました"); return; }
 }, true);
-document.addEventListener("input", ev=>{ if(ev.target.id!=="rq") return; recQ=ev.target.value; const pos=ev.target.selectionStart; renderRec(); const n=document.getElementById("rq"); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } });
+const recSearch=t=>{ recQ=t.value; const pos=t.selectionStart; renderRec(); const n=document.getElementById("rq"); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } };
+document.addEventListener("compositionend", ev=>{ if(ev.target.id==="rq") recSearch(ev.target); });
+document.addEventListener("input", ev=>{ if(ev.target.id!=="rq"||ev.isComposing) return; recQ=ev.target.value; const pos=ev.target.selectionStart; renderRec(); const n=document.getElementById("rq"); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } });
 
 // 写真を大きく見ている画面も、下にスライドで閉じる
 (function(){ const v=document.getElementById("phview"); if(!v) return; let y0=null, dy=0;
@@ -1266,3 +1268,10 @@ const _renderPlanDR=renderPlan;
 renderPlan=function(){ _renderPlanDR(); if(!planEv) return; const d=doorsText(lineupOf(planEv)); if(!d) return;
   const sm=document.querySelector("#plan .phead small"); if(sm) sm.insertAdjacentHTML("afterend",`<small class="pdr">${esc(d)}</small>`);
   requestAnimationFrame(()=>{ const hd=document.querySelector("#plan .phead"), tb=document.querySelector("#plan .ptabs"); if(hd&&tb&&hd.offsetHeight) tb.style.top=hd.offsetHeight+"px"; }); };
+
+/* ===== 文字を打つ欄を、iPhoneの自動入力（連絡先など）の対象外にする（2026-12-13） =====
+   自動入力の欄と判断されると、キーボードの上の変換候補が自動入力の候補に変わって、変換できなくなることがある */
+document.addEventListener("focusin", ev=>{ const t=ev.target;
+  if(!t||!t.matches||!t.matches("textarea,input[type=text],input[type=search],input:not([type])")) return;
+  if(!t.getAttribute("autocomplete")) t.setAttribute("autocomplete","off");
+  t.setAttribute("data-form-type","other"); }, true);
