@@ -1274,3 +1274,170 @@ document.addEventListener("focusin", ev=>{ const t=ev.target;
   if(!t||!t.matches||!t.matches("textarea,input[type=text],input[type=search],input:not([type])")) return;
   if(!t.getAttribute("autocomplete")) t.setAttribute("autocomplete","off");
   t.setAttribute("data-form-type","other"); }, true);
+
+/* =====================================================================
+   2026-12-14 そうたさんの指摘への対応
+   ① 日から探すで、イベントの見出しを押しても開かない → 見出しを押せるようにする
+   ② 複数グループのイベントは、行く・注目をイベントごとに付ける
+   ③ 行ったライブはイベント単位で数える
+   ④ 予定に結びつかない締切（リーグ投票など）も締切のお知らせに出す
+   ⑤ きろくは「日付・イベント・グループ・誰と＋チェキの内容」だけにする
+   ⑥ チェキのメモは会話の形（推しは担当色のハート、自分は👦）
+   ===================================================================== */
+
+/* ---- メンバーと担当色（members.json。自分で色を直した分はこの端末に保存） ---- */
+let MEMB={groups:{}}; let mcolor={}; try{ mcolor=JSON.parse(LS.getItem("mcolor")||"{}")||{}; }catch(e){}
+(async()=>{ try{ const r=await fetch((location.pathname.includes("/proto/")?"../":"")+"members.json?_="+Date.now(),{cache:"no-store"}); MEMB=await r.json(); if(typeof render==="function") render(); }catch(e){} })();
+const membersOf=g=>((MEMB.groups||{})[g]||{}).m||[];
+function memColor(g,n){ return mcolor[g+"|"+n] || (membersOf(g).find(m=>m.n===n)||{}).c || color(g); }
+const heart=(g,n)=>`<span class="mh" style="color:${memColor(g,n)}">♥</span>`;
+const MPAL=["#e5363d","#f380b7","#f39a2b","#f5c400","#1fae5b","#5fd3b4","#5bc0eb","#2f6fd6","#9b59d0","#b9b9c6","#333333"];
+
+/* ---- ① 日から探す：イベントの見出し（グループ名の上）を押すと、その予定を開く ---- */
+const _clusterCardH=clusterCard;
+clusterCard=function(c){ const h=_clusterCardH(c); const gs=new Set(c.evs.map(e=>e.g)); if(gs.size<2) return h;
+  const pick=c.evs.find(e=>going.has(key(e)))||c.evs[0];
+  return h.replace('<div class="evh">',`<div class="evh" role="button" tabindex="0" data-ch="${DATA.events.indexOf(pick)}">`); };
+document.addEventListener("click",ev=>{ const t=ev.target; if(!t.closest) return; const h=t.closest("[data-ch]"); if(!h||t.closest("button")) return;
+  ev.stopImmediatePropagation(); const e=DATA.events[+h.dataset.ch]; if(e) openSheet(e); },true);
+
+/* ---- ② 行く・注目は、同じイベントに出る全グループにまとめて付ける ---- */
+const clusterKeys=e=>{ const evs=lineupOf(e); return [...new Set(evs.map(key))]; };
+(function migrate(){ let ch=false; [going,watch].forEach(set=>{ [...set].forEach(k=>{ const e=DATA.events.find(x=>key(x)===k); if(!e) return;
+  clusterKeys(e).forEach(k2=>{ if(!set.has(k2)){ set.add(k2); ch=true; } }); }); }); if(ch) save(); })();
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest('button[data-a="go"],button[data-a="watch"]'); if(!b||!b.dataset.i) return;
+  const e=DATA.events[+b.dataset.i]; if(!e) return; const ks=clusterKeys(e); if(ks.length<2) return; // 1組だけのライブは今までどおり
+  ev.stopImmediatePropagation(); const go=b.dataset.a==="go"; const set=go?going:watch; const on=!set.has(key(e));
+  ks.forEach(k=>on?set.add(k):set.delete(k)); save(); updateDot(); openSheet(e); if(tab==="list") renderMain(); else if(tab==="my") renderMy();
+  toast(go?(on?"イベントごと行く予定に入れました":"行く予定から外しました"):(on?"イベントごと注目に入れました":"注目を外しました")); },true);
+// マイページの一覧も、イベントごとに1枚のカードで出す
+const _renderMyCl=renderMy;
+renderMy=function(){ _renderMyCl(); const my=document.getElementById("my"); if(!my) return;
+  const gSel=DATA.events.filter(e=>going.has(key(e))&&e.d===selGo); const dl=my.querySelector(".daylist");
+  if(dl&&gSel.length){ const h3=dl.querySelector("h3"); dl.innerHTML=(h3?h3.outerHTML:"")+clusters(gSel).map(clusterCard).join(""); }
+  const w=DATA.events.filter(e=>watch.has(key(e))&&e.d>=TODAY);
+  [...my.querySelectorAll("h3")].forEach(h=>{ if(!/注目しているライブ/.test(h.textContent)) return;
+    let n=h.nextElementSibling; while(n&&n.tagName!=="H3"&&!n.classList.contains("imps")){ const x=n; n=n.nextElementSibling; x.remove(); }
+    const cs=clusters(w); const cnt=h.querySelector(".cnt"); if(cnt) cnt.textContent=cs.length;
+    h.insertAdjacentHTML("afterend", cs.length?cs.map(clusterCard).join(""):'<div class="empty small">予定をタップして「注目する」を押すと、ここに並びます</div>'); });
+};
+
+/* ---- ④ 予定に結びつかない締切（リーグ投票など） ---- */
+const freeDl=()=>(DATA.dl||[]).filter(d=>{ const n=nowMin(); const now=`${TODAY} ${String(Math.floor(Math.max(n,0)/60)).padStart(2,"0")}:${String(Math.max(n,0)%60).padStart(2,"0")}`;
+  if(d.u<now) return false; if(oshi.has(d.g)) return true;
+  const mine=DATA.events.some(e=>(going.has(key(e))||watch.has(key(e)))&&e.g===d.g&&e.d>=TODAY&&e.d<=addDays(TODAY,30)); if(mine) return true;
+  return !oshi.size&&/投票/.test(d.w); });
+const _importantHtmlF=importantHtml;
+importantHtml=function(){ let h=_importantHtmlF(); const fs=freeDl(); if(!fs.length) return h;
+  const rows=fs.map(d=>{ const [lab,cls]=dueLabel(d.u); return `<a class="imp" href="${esc(d.src)}" target="_blank" rel="noopener"><span class="due ${cls}">${lab}</span><span class="it"><b>${esc(d.w)}</b><small class="ev2">${esc(d.g)}${d.ev?`・${esc(cleanTitle(d.ev))}`:""}</small><small>${md(d.u.slice(0,10))}(${WD[dow(d.u.slice(0,10))]}) ${esc(d.u.slice(11))}まで（公式の投稿を開く）</small></span><span class="who">${/投票/.test(d.w)?"投票":"締切"}</span></a>`; }).join("");
+  if(!h) return `<div class="imps"><h3>締切・大事なお知らせ <span class="cnt">${fs.length}件</span></h3>${rows}</div>`;
+  return h.replace(/(<h3>締切・大事なお知らせ <span class="cnt">)(\d+)件/,(m,a,n)=>a+(+n+fs.length)+"件").replace("</h3>","</h3>"+rows); };
+const _inboxItemsF=inboxItems;
+inboxItems=function(){ const items=_inboxItemsF(); if(!notify.ticket) return items;
+  freeDl().forEach(d=>items.push({id:"fd|"+d.g+"|"+d.w+"|"+d.u, ic:/投票/.test(d.w)?"🗳":"🎫", t:`${d.g}の${d.w}`, sub:`${md(d.u.slice(0,10))}(${WD[dow(d.u.slice(0,10))]}) ${d.u.slice(11)}まで`, sort:d.u, mine:true, url:d.src}));
+  return items.sort((a,b)=>a.sort<b.sort?-1:1); };
+
+/* ---- ③⑤ きろく：イベント単位にまとめる ---- */
+function visitsOf(items){ const vs=[];
+  items.forEach(x=>{ const ev=DATA.events.find(e=>key(e)===x.k); const evs=ev?lineupOf(ev):null;
+    const vkey=nk(x.v||""), tkey=nk(cleanTitle(x.t||""));
+    let v=vs.find(v=>v.d===x.d&&((evs&&v.ks.some(k=>evs.some(e=>key(e)===k)))||(vkey&&v.vk===vkey)||(tkey.length>=4&&v.tk===tkey)));
+    if(!v){ v={d:x.d,t:x.t,v:x.v,vk:vkey,tk:tkey,ks:[],items:[]}; vs.push(v); }
+    v.ks.push(x.k); v.items.push(x); if(evs&&evs.length>1) v.t=clusterTitle({evs}); });
+  return vs.sort((a,b)=>b.d.localeCompare(a.d)); }
+const talkOf=(m,n)=>((m&&m.talk)||{})[n]||[];
+function chekiView(x){ // 1グループ分のチェキの中身（誰と・枚数・会話）
+  return Object.entries(x.ck).filter(([n])=>n!==NONAME).map(([n,c])=>{ const tk=talkOf(memos[x.k],n).filter(l=>(l.t||"").trim());
+    return `<div class="rck"><div class="rckh">${heart(x.g,n)}<b>${esc(n)}</b><small>${esc(short(x.g))}</small><i>${c}枚</i></div>${tk.length?`<div class="talk">${tk.map(l=>`<div class="tl ${l.w==="m"?"me":"idol"}"><span class="sp">${l.w==="m"?"👦":heart(x.g,n)}</span><span class="bb">${esc(l.t)}</span></div>`).join("")}</div>`:""}</div>`; }).join("")
+    +(x.ck[NONAME]?`<div class="rck"><div class="rckh"><span class="mh">♡</span><b>名前なし</b><i>${x.ck[NONAME]}枚</i></div></div>`:""); }
+const _renderRecV=renderRec;
+renderRec=function(){ _renderRecV(); const el=document.getElementById("rec"); if(!el) return;
+  const all=recItems(); const vs=visitsOf(all); const done=vs.filter(v=>v.d<=TODAY).length;
+  const st=el.querySelector(".rstats>div b"); if(st) st.textContent=done; // 行ったライブはイベント単位で数える
+  if(recView!=="live") return;
+  const sel=(recG?vs.filter(v=>v.items.some(x=>x.g===recG)):vs).filter(v=>!recMem||v.items.some(x=>x.g===recMem.g&&x.ck[recMem.n]>0));
+  // ライブの一覧を作り直す（日付・イベント名・グループ・誰と＋チェキの内容だけ）
+  [...el.querySelectorAll(".rmon,.stub,.empty.small")].forEach(n=>n.remove());
+  let mon="", h="";
+  sel.forEach(v=>{ const ym=v.d.slice(0,7); if(ym!==mon){ h+=`<div class="rmon">${+ym.slice(0,4)}年${+ym.slice(5,7)}月</div>`; mon=ym; }
+    const recd=v.items.filter(x=>Object.keys(x.ck).length||x.m||x.p); const gs=[...new Set((recd.length?recd:v.items).map(x=>x.g))];
+    const ch=v.items.reduce((a,x)=>a+x.c,0); const memo=v.items.map(x=>x.m).filter(Boolean).join(" / ");
+    h+=`<div class="visit"><button type="button" class="vh" data-visit="${esc(v.ks.join("\n"))}">${datePlate(v.d)}<span class="vt"><b>${esc(cleanTitle(v.t))}</b>
+      ${recd.length||gs.length<=3?`<span class="vg">${gs.map(g=>gpill(g)).join("")}</span>`:`<span class="vg"><span class="vgs">${gs.length}組が出演</span></span>`}
+      ${v.items.some(x=>Object.keys(x.ck).length)?"":(v.d>TODAY?'<span class="vw no">これから</span>':'<span class="vw no">チェキの記録を書く ›</span>')}</span><span class="ar">›</span></button>
+      ${v.items.some(x=>Object.keys(x.ck).length)?`<div class="vck"><div class="vwho">誰と</div>${v.items.map(chekiView).join("")}</div>`:""}${memo?`<p class="vmemo">${esc(memo.slice(0,80))}${memo.length>80?"…":""}</p>`:""}</div>`; });
+  el.insertAdjacentHTML("beforeend", h||'<div class="empty small">このグループの記録はまだありません</div>');
+};
+recordsHtml=function(){ const all=recItems(); if(!all.length) return ""; const ch=all.reduce((a,x)=>a+x.c,0), ph=all.reduce((a,x)=>a+x.p,0);
+  return `<button type="button" class="recgo" data-gorec="1"><span class="ri2">📝</span><span><b>きろく</b><small>行ったライブ ${visitsOf(all).filter(v=>v.d<=TODAY).length}本・チェキ ${ch}枚・写真 ${ph}枚</small></span><span class="ar">›</span></button>`; };
+
+/* ---- ⑤ 記録の画面：日付・イベント・グループ・誰と と、チェキの記録だけ（公式の画像やタイムテーブルは出さない） ---- */
+let visitKs=[], visitIdx=0;
+function openVisit(ks,idx){ ks=ks.slice().sort((a,b)=>(hasMemo(b)?1:0)-(hasMemo(a)?1:0)); if(idx==null) idx=0; visitKs=ks; visitIdx=idx||0; const k=ks[visitIdx]; const i=infoOf(k); const sh=document.getElementById("sheet");
+  const infos=ks.map(infoOf); const ev=DATA.events.find(e=>key(e)===k); const title=ev&&lineupOf(ev).length>1?clusterTitle({evs:lineupOf(ev)}):i.t;
+  sh.innerHTML=`<div class="grab"></div><div class="vhead">${datePlate(i.d)}<div><h2>${esc(cleanTitle(title))}</h2></div></div>
+    ${ks.length>1?`<div class="vtabs">${infos.map((x,j)=>`<button type="button" class="chip ${j===visitIdx?"on":""}" data-vtab="${j}">${esc(x.g)}</button>`).join("")}</div><p class="vnote">グループを選んで、チェキの記録を書けます</p>`:`<div class="vtabs one">${gpill(i.g)}</div>`}`;
+  attachMemo({d:i.d,g:i.g,t:i.t,v:i.v||""},k);
+  if(going.has(k)) sh.insertAdjacentHTML("beforeend",`<div class="btns"><button type="button" class="btn sub" data-ungo="${esc(k)}">行ったライブから外す</button></div>`);
+  sh.style.display="block"; sh.scrollTop=0; document.getElementById("bg").style.display="block"; }
+document.addEventListener("click",ev=>{ const t=ev.target; if(!t.closest) return;
+  const v=t.closest("button[data-visit]"); if(v){ ev.stopImmediatePropagation(); openVisit(v.dataset.visit.split("\n"),0); return; }
+  const vt=t.closest("button[data-vtab]"); if(vt){ ev.stopImmediatePropagation(); openVisit(visitKs,+vt.dataset.vtab); return; }
+},true);
+
+/* ---- ⑥ チェキの記録：メンバーを選ぶ → 会話の形に発言を書くだけ ---- */
+function talkEnsure(n){ const m=memoEnsure(memoKey,memoEv); m.talk=m.talk||{}; if(!m.talk[n]) m.talk[n]=[{w:"i",t:""},{w:"m",t:""}]; return m.talk[n]; }
+ckHtml=function(){ const m=memoOf(memoKey)||{}; const ck=ckOf(m); const g=memoEv?memoEv.g:"";
+  const names=Object.keys(ck).sort((a,b)=>(a===NONAME)-(b===NONAME));
+  const mem=membersOf(g).map(x=>x.n).filter(n=>!(n in ck)); const prev=ckNames(g).filter(n=>!(n in ck)&&!mem.includes(n));
+  const row=n=>{ if(n===NONAME) return `<div class="ckr"><span class="ckn nn">名前なし</span><div class="ctr"><button type="button" data-ck="${esc(n)}" data-d="-1" aria-label="1枚減らす">−</button><b>${ck[n]}</b><span>枚</span><button type="button" data-ck="${esc(n)}" data-d="1" aria-label="1枚増やす">＋</button></div></div>`;
+    const tk=talkOf(m,n).length?talkOf(m,n):[{w:"i",t:""},{w:"m",t:""}];
+    return `<div class="ckm2"><div class="ckr"><span class="ckn"><button type="button" class="hbtn" data-mcol="${esc(n)}" aria-label="色を変える">${heart(g,n)}</button>${esc(n)}</span><div class="ctr"><button type="button" data-ck="${esc(n)}" data-d="-1" aria-label="1枚減らす">−</button><b>${ck[n]}</b><span>枚</span><button type="button" data-ck="${esc(n)}" data-d="1" aria-label="1枚増やす">＋</button></div></div>
+      <div class="talk edit" data-tn="${esc(n)}">${tk.map((l,i)=>`<div class="tl ${l.w==="m"?"me":"idol"}"><button type="button" class="sp" data-tsw="${i}" aria-label="話した人を入れかえる">${l.w==="m"?"👦":heart(g,n)}</button><textarea rows="1" class="tt" data-ti="${i}" autocomplete="off" data-form-type="other" maxlength="300" placeholder="${l.w==="m"?"自分が話したこと":esc(n)+"が話したこと"}">${esc(l.t||"")}</textarea>${tk.length>2?`<button type="button" class="tx" data-tdel="${i}" aria-label="この行を消す">×</button>`:""}</div>`).join("")}
+        <div class="tadd"><button type="button" data-tadd="i">＋ ${heart(g,n)}の発言</button><button type="button" data-tadd="m">＋ 👦の発言</button></div></div></div>`; };
+  return `<div class="ckbox" id="ckbox"><div class="ckh"><span>撮ったチェキ</span><b>${m.c||0}枚</b></div>
+    ${names.map(row).join("")}
+    ${mem.length||prev.length?`<div class="cks"><small>一緒に撮ったメンバーを選ぶ</small>${mem.concat(prev).map(n=>`<button type="button" class="chip mchip" data-ck="${esc(n)}" data-d="1">${heart(g,n)}${esc(n)}</button>`).join("")}</div>`:""}
+    ${(MEMB.groups||{})[g]&&MEMB.groups[g].note?`<p class="cknote">${esc(MEMB.groups[g].note)}。ハートを押すと色を変えられます</p>`:""}
+    <div class="cka"><input type="text" id="ckin" maxlength="20" placeholder="一覧にいないメンバー" autocomplete="off" autocorrect="off" data-form-type="other" enterkeyhint="done"><button type="button" data-ckadd="1">追加</button></div></div>`; };
+// 会話の行の操作（足す・消す・話した人の入れかえ）。文字を打っている間は画面を作り直さない
+const redrawCk=(focusN,focusI)=>{ const box=document.getElementById("ckbox"); if(!box) return; box.outerHTML=ckHtml();
+  if(focusN!=null){ const t=document.querySelector(`.talk[data-tn="${CSS.escape(focusN)}"] textarea[data-ti="${focusI}"]`); if(t){ t.focus(); } } autoGrow(); };
+const autoGrow=()=>document.querySelectorAll(".talk.edit textarea").forEach(t=>{ t.style.height="auto"; t.style.height=t.scrollHeight+"px"; });
+document.addEventListener("click",ev=>{ const t=ev.target; if(!t.closest) return; const tb=t.closest(".talk.edit"); 
+  const mc=t.closest("button[data-mcol]"); if(mc){ ev.stopImmediatePropagation(); const n=mc.dataset.mcol, g=memoEv?memoEv.g:""; const cur=memColor(g,n);
+    const box=document.getElementById("ckbox"); box.querySelectorAll(".colpick").forEach(x=>x.remove());
+    mc.closest(".ckm2").insertAdjacentHTML("afterbegin",`<div class="colpick"><small>${esc(n)}の色</small>${MPAL.map(c=>`<button type="button" data-setcol="${c}" data-cn="${esc(n)}" style="background:${c}" class="${c===cur?"on":""}" aria-label="この色にする"></button>`).join("")}</div>`); return; }
+  const sc=t.closest("button[data-setcol]"); if(sc){ ev.stopImmediatePropagation(); const g=memoEv?memoEv.g:""; mcolor[g+"|"+sc.dataset.cn]=sc.dataset.setcol; try{ LS.setItem("mcolor",JSON.stringify(mcolor)); }catch(e){} redrawCk(); toast("色を変えました"); return; }
+  if(!tb) return; const n=tb.dataset.tn;
+  const sw=t.closest("button[data-tsw]"); if(sw){ ev.stopImmediatePropagation(); const L=talkEnsure(n); const l=L[+sw.dataset.tsw]; l.w=l.w==="m"?"i":"m"; saveMemos(); redrawCk(); return; }
+  const ad=t.closest("button[data-tadd]"); if(ad){ ev.stopImmediatePropagation(); const L=talkEnsure(n); L.push({w:ad.dataset.tadd,t:""}); saveMemos(); redrawCk(n,L.length-1); return; }
+  const dl=t.closest("button[data-tdel]"); if(dl){ ev.stopImmediatePropagation(); const L=talkEnsure(n); L.splice(+dl.dataset.tdel,1); const m=memoOf(memoKey); m.at=Date.now(); saveMemos(); redrawCk(); return; }
+},true);
+let talkTimer=0;
+document.addEventListener("input",ev=>{ const t=ev.target; if(!t.matches||!t.matches(".talk.edit textarea")) return;
+  t.style.height="auto"; t.style.height=t.scrollHeight+"px";
+  const n=t.closest(".talk").dataset.tn, i=+t.dataset.ti, val=t.value; clearTimeout(talkTimer);
+  talkTimer=setTimeout(()=>{ const L=talkEnsure(n); while(L.length<=i) L.push({w:L.length%2?"m":"i",t:""}); L[i].t=guard(val).slice(0,300); const m=memoOf(memoKey); m.at=Date.now(); saveMemos(); },300); });
+// ＋−で枚数を変えたとき、会話のひな形を用意する
+const _ckBumpT=ckBump;
+ckBump=function(n,d){ _ckBumpT(n,d); const nm=guard(String(n||"").trim()).slice(0,20); const m=memoOf(memoKey); if(m&&nm&&nm!==NONAME&&(ckOf(m)[nm]||0)>0){ talkEnsure(nm); saveMemos(); redrawCk(); } };
+// 記録が空かどうかに、会話の中身も入れる
+const _memoCleanT=memoClean;
+memoClean=function(k){ const m=memos[k]; if(m&&m.talk&&Object.values(m.talk).some(L=>L.some(l=>(l.t||"").trim()))) return; _memoCleanT(k); };
+const _openSheetAG=openSheet; openSheet=function(e){ _openSheetAG(e); autoGrow(); };
+// 予定に結びつかない締切のお知らせを押したら、公式の投稿を開く
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest('button[data-rid^="fd|"]'); if(!b) return; ev.stopImmediatePropagation();
+  const it=inboxItems().find(x=>x.id===b.dataset.rid); readIds.add(b.dataset.rid); saveRead(); updateDot(); if(it&&it.url) window.open(it.url,"_blank","noopener"); },true);
+// ホームの「行く予定のチケット」も、複数グループのイベントは1枚にまとめる
+const _renderMyTix=renderMy;
+renderMy=function(){ _renderMyTix(); const my=document.getElementById("my"); const tix=my&&my.querySelector(".tix"); if(!tix) return;
+  const up=DATA.events.filter(e=>going.has(key(e))&&e.d>=TODAY);
+  const byD={}; up.forEach(e=>(byD[e.d]=byD[e.d]||[]).push(e));
+  const cs=Object.keys(byD).sort().flatMap(d=>clusters(byD[d])).map(c=>({c,e:c.evs.slice().sort((a,b)=>(span(a)[0]||"99").localeCompare(span(b)[0]||"99"))[0]}))
+    .sort((a,b)=>(a.e.d+(span(a.e)[0]||"99")).localeCompare(b.e.d+(span(b.e)[0]||"99")));
+  const card=(x,i)=>{ let h=ticketCard(x.e,i===0); const gs=[...new Set(x.c.evs.map(e=>e.g))];
+    if(gs.length>1){ if(i!==0) h=h.replace(/<div class="tm[^"]*">[\s\S]*?<\/div>/,`<div class="tm">${esc(span(x.e)[0]||"未定")}<small>から</small></div>`);
+      h=h.replace(/<span class="gp"[^>]*>[^<]*<\/span>/,`<span class="gp multi" style="--c:#6b7280">${gs.length}組が出演</span>`).replace(/(<div class="t">)[^<]*(<\/div>)/,`$1${esc(clusterTitle(x.c))}$2`); }
+    return `<div style="margin-bottom:6px"><div class="tdl">${md(x.e.d)}(${WD[dow(x.e.d)]})${i===0?'<span>次に行くライブ</span>':''}</div>${h}</div>`; };
+  tix.innerHTML=`<h3>行く予定のチケット <span class="cnt">${cs.length}枚</span></h3>${cs.slice(0,10).map(card).join("")}`; };
