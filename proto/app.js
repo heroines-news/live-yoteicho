@@ -1504,3 +1504,21 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
 chekiView=function(x){ return Object.entries(x.ck).filter(([n])=>n!==NONAME).map(([n,c])=>{ const tk=talkOf(memos[x.k],n).filter(l=>(l.t||"").trim());
     return `<div class="rck" style="--mc:${memColor(x.g,n)}"><div class="rckh">${ava(x.g,n)}<b>${esc(n)}</b><small>${esc(short(x.g))}</small><i>${c}枚</i></div>${tk.length?`<div class="talk">${tk.map(l=>`<div class="tl ${l.w==="m"?"me":"idol"}">${l.w==="m"?meAva():ava(x.g,n)}<div class="tw">${who(x.g,n,l.w)}<span class="bb">${esc(l.t)}</span></div></div>`).join("")}</div>`:""}</div>`; }).join("")
     +(x.ck[NONAME]?`<div class="rck"><div class="rckh"><span class="mh">♡</span><b>名前なし</b><i>${x.ck[NONAME]}枚</i></div></div>`:""); };
+
+/* ===== きろく：上の数字を押すと一覧が見られる ===== */
+const _renderRecS=renderRec;
+renderRec=function(){ _renderRecS(); const el=document.getElementById("rec"); if(!el) return;
+  [...el.querySelectorAll(".rstats>div")].forEach((d,i)=>{ d.setAttribute("role","button"); d.tabIndex=0; d.dataset.stl=["live","cheki","photo","memo"][i]; d.classList.add("stb"); }); };
+function openStatList(kind){ const sh=document.getElementById("sheet"); const all=recItems(); let h="";
+  if(kind==="live"){ const vs=visitsOf(all).filter(v=>v.d<=TODAY);
+    h=`<h2>行ったライブ <span class="cnt">${vs.length}本</span></h2>`+(vs.map(v=>{ const rd=v.items.filter(x=>Object.keys(x.ck).length||x.m||x.p); const gs=[...new Set((rd.length?rd:v.items).map(x=>x.g))]; const c=v.items.reduce((a,x)=>a+x.c,0);
+      return `<button type="button" class="slr" data-visit="${esc(v.ks.join("\n"))}"><span class="sd">${md(v.d)}<small>${WD[dow(v.d)]}</small></span><span class="si"><b>${esc(cleanTitle(v.t))}</b><small>${gs.length>3?`${gs.length}組が出演`:gs.map(esc).join("・")}${c?`・チェキ${c}枚`:""}</small></span><span class="ar">›</span></button>`; }).join("")||'<div class="empty small">まだありません</div>');
+  } else { const by={}; all.forEach(x=>Object.entries(x.ck).forEach(([n,c])=>{ const k=x.g+"|"+n; const r=by[k]=by[k]||{g:x.g,n,c:0,times:0,last:""}; r.c+=c; r.times++; if(x.d>r.last) r.last=x.d; }));
+    const rs=Object.values(by).sort((a,b)=>b.c-a.c||b.last.localeCompare(a.last)); const tot=rs.reduce((a,r)=>a+r.c,0);
+    h=`<h2>チェキ <span class="cnt">${tot}枚</span></h2>`+(rs.map(r=>`<button type="button" class="slr" data-stmem="${esc(r.g+"|"+r.n)}">${r.n===NONAME?'<span class="av" style="--mc:#bbb">？</span>':ava(r.g,r.n)}<span class="si"><b>${esc(r.n)}</b><small>${esc(r.g)}・${r.times}回・最後 ${md(r.last)}</small></span><b class="sc">${r.c}枚</b><span class="ar">›</span></button>`).join("")||'<div class="empty small">まだありません</div>'); }
+  sh.innerHTML=`<div class="grab"></div>${h}`; sh.style.display="block"; sh.scrollTop=0; document.getElementById("bg").style.display="block"; }
+document.addEventListener("click",ev=>{ const t=ev.target; if(!t.closest) return;
+  const s=t.closest("[data-stl]"); if(s){ ev.stopImmediatePropagation(); const k=s.dataset.stl;
+    if(k==="live"||k==="cheki") openStatList(k); else { recView=k; recMem=null; renderRec(); } return; }
+  const m=t.closest("button[data-stmem]"); if(m){ ev.stopImmediatePropagation(); const [g,...n]=m.dataset.stmem.split("|"); closeSheet(); recView="live"; recMem={g,n:n.join("|")}; renderRec(); window.scrollTo(0,0); return; }
+},true);

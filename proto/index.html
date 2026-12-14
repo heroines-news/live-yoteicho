@@ -490,10 +490,18 @@ html,body{touch-action:manipulation}button,a,.ev,.ttr,.cell,.sd{touch-action:man
 .addph.sm{padding:8px;font-size:12.5px;margin-top:6px}
 .btn.done{display:block;width:100%;margin-top:14px}
 .torec{display:block;width:100%;margin-top:14px}
+
+/* きろく：数字を押すと一覧 */
+.rstats .stb{cursor:pointer;position:relative}.rstats .stb:active{transform:scale(.97)}
+.rstats .stb:nth-child(-n+2)::after{content:"一覧 ›";position:absolute;top:4px;right:6px;font-size:9px;color:var(--sub);font-weight:700}
+.slr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line);padding:11px 2px;font:inherit;color:inherit}
+.slr .sd{flex:none;width:44px;text-align:center;font-weight:800;font-size:14px;line-height:1.2}.slr .sd small{display:block;font-size:10.5px;color:var(--sub)}
+.slr .si{flex:1;min-width:0;display:flex;flex-direction:column}.slr .si b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.slr .si small{font-size:11.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slr .sc{flex:none;font-size:14px}.slr .ar{flex:none;color:var(--sub)}
 </style>
 </head>
 <body>
-<div class="phone"><div class="protobar">試作品：チェキの記録は「きろく」から書く形・メンバーごとの写真・完了ボタン・発言の見た目を変えた版です（今のアプリは変わりません）</div>
+<div class="phone"><div class="protobar">試作品：チェキの記録は「きろく」から書く形・メンバーごとの写真・完了ボタン・発言の見た目・きろくの数字から一覧を見られる形にした版です（今のアプリは変わりません）</div>
 <header>
   <div class="top"><div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span><div><h1>ライブ予定帳</h1><small>HEROINES のライブ・イベント</small></div></div><div style="display:flex;gap:4px;align-items:center"><button type="button" class="bell" id="bell" data-a="inbox" aria-label="お知らせ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span class="dot" id="dot"></span></button></div></div>
   
