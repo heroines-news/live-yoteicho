@@ -1288,7 +1288,7 @@ document.addEventListener("focusin", ev=>{ const t=ev.target;
 /* ---- メンバーと担当色（members.json。自分で色を直した分はこの端末に保存） ---- */
 let MEMB={groups:{}}; let mcolor={}; try{ mcolor=JSON.parse(LS.getItem("mcolor")||"{}")||{}; }catch(e){}
 (async()=>{ try{ const r=await fetch((location.pathname.includes("/proto/")?"../":"")+"members.json?_="+Date.now(),{cache:"no-store"}); MEMB=await r.json(); if(typeof render==="function") render(); }catch(e){} })();
-const membersOf=g=>((MEMB.groups||{})[g]||{}).m||[];
+const membersOf=g=>(((MEMB.groups||{})[g]||{}).m||[]).filter(m=>!m.until||m.until>=TODAY); // 卒業・脱退の日を過ぎた子は選ぶ一覧に出さない
 function memColor(g,n){ return mcolor[g+"|"+n] || (membersOf(g).find(m=>m.n===n)||{}).c || color(g); }
 const heart=(g,n)=>`<span class="mh" style="color:${memColor(g,n)}">♥</span>`;
 const MPAL=["#e5363d","#f380b7","#f39a2b","#f5c400","#1fae5b","#5fd3b4","#5bc0eb","#2f6fd6","#9b59d0","#b9b9c6","#333333"];
