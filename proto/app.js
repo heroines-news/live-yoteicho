@@ -1441,3 +1441,66 @@ renderMy=function(){ _renderMyTix(); const my=document.getElementById("my"); con
       h=h.replace(/<span class="gp"[^>]*>[^<]*<\/span>/,`<span class="gp multi" style="--c:#6b7280">${gs.length}組が出演</span>`).replace(/(<div class="t">)[^<]*(<\/div>)/,`$1${esc(clusterTitle(x.c))}$2`); }
     return `<div style="margin-bottom:6px"><div class="tdl">${md(x.e.d)}(${WD[dow(x.e.d)]})${i===0?'<span>次に行くライブ</span>':''}</div>${h}</div>`; };
   tix.innerHTML=`<h3>行く予定のチケット <span class="cnt">${cs.length}枚</span></h3>${cs.slice(0,10).map(card).join("")}`; };
+
+/* ===== 12/14夜 チェキ記録の見直し：入力は「きろく」から・メンバーごとに写真・完了ボタン・誰の発言か分かる見た目 ===== */
+// 誰の発言か：メンバーは色つきの丸に名前の1文字目＋吹き出しの上に名前、自分は右側に「じぶん」
+const ava=(g,n)=>`<span class="av" style="--mc:${memColor(g,n)}">${esc(Array.from(n)[0]||"?")}</span>`;
+const meAva=()=>`<span class="av me">👦</span>`;
+const who=(g,n,w)=>w==="m"?`<span class="who me">じぶん</span>`:`<span class="who" style="color:${memColor(g,n)}">${esc(n)}</span>`;
+let phCache=[];
+const phGrid=n=>phCache.filter(p=>(p.n||"")===n).map(p=>`<div class="ph"><img src="${p.u}" alt="記録した写真" data-view="${p.u}"><button type="button" class="phx" data-pdel="${esc(p.id)}" aria-label="この写真を消す">×</button></div>`).join("");
+ckHtml=function(){ const m=memoOf(memoKey)||{}; const ck=ckOf(m); const g=memoEv?memoEv.g:"";
+  const names=Object.keys(ck).sort((a,b)=>(a===NONAME)-(b===NONAME));
+  const mem=membersOf(g).map(x=>x.n).filter(n=>!(n in ck)); const prev=ckNames(g).filter(n=>!(n in ck)&&!mem.includes(n));
+  const cnt=n=>`<div class="ctr"><button type="button" data-ck="${esc(n)}" data-d="-1" aria-label="1枚減らす">−</button><b>${ck[n]}</b><span>枚</span><button type="button" data-ck="${esc(n)}" data-d="1" aria-label="1枚増やす">＋</button></div>`;
+  const row=n=>{ if(n===NONAME) return `<div class="ckr"><span class="ckn nn">名前なし</span>${cnt(n)}</div>`;
+    const tk=talkOf(m,n).length?talkOf(m,n):[{w:"i",t:""},{w:"m",t:""}];
+    return `<div class="ckm2" style="--mc:${memColor(g,n)}"><div class="ckr"><span class="ckn"><button type="button" class="hbtn" data-mcol="${esc(n)}" aria-label="色を変える">${ava(g,n)}</button>${esc(n)}</span>${cnt(n)}</div>
+      <div class="talk edit" data-tn="${esc(n)}">${tk.map((l,i)=>`<div class="tl ${l.w==="m"?"me":"idol"}"><button type="button" class="sp" data-tsw="${i}" aria-label="話した人を入れかえる">${l.w==="m"?meAva():ava(g,n)}</button><div class="tw">${who(g,n,l.w)}<textarea rows="1" class="tt" data-ti="${i}" autocomplete="off" data-form-type="other" maxlength="300" placeholder="${l.w==="m"?"自分が言ったこと":esc(n)+"が言ったこと"}">${esc(l.t||"")}</textarea></div>${tk.length>2?`<button type="button" class="tx" data-tdel="${i}" aria-label="この行を消す">×</button>`:""}</div>`).join("")}
+        <div class="tadd"><button type="button" data-tadd="i">＋ ${esc(n)}</button><button type="button" data-tadd="m">＋ じぶん</button></div></div>
+      <div class="phs" data-pn="${esc(n)}">${phGrid(n)}</div>
+      <label class="addph sm"><input type="file" class="phin2" data-pn="${esc(n)}" accept="image/*" multiple hidden>＋ ${esc(n)}との写真を追加</label></div>`; };
+  return `<div class="ckbox" id="ckbox"><div class="ckh"><span>撮ったチェキ</span><b>${m.c||0}枚</b></div>
+    ${names.map(row).join("")}
+    ${mem.length||prev.length?`<div class="cks"><small>一緒に撮ったメンバーを選ぶ</small>${mem.concat(prev).map(n=>`<button type="button" class="chip mchip" data-ck="${esc(n)}" data-d="1">${heart(g,n)}${esc(n)}</button>`).join("")}</div>`:""}
+    ${(MEMB.groups||{})[g]&&MEMB.groups[g].note?`<p class="cknote">${esc(MEMB.groups[g].note)}。丸を押すと色を変えられます</p>`:""}
+    <div class="cka"><input type="text" id="ckin" maxlength="20" placeholder="一覧にいないメンバー" autocomplete="off" autocorrect="off" data-form-type="other" enterkeyhint="done"><button type="button" data-ckadd="1">追加</button></div></div>`; };
+memoHtml=function(k){ const m=memoOf(k)||{}; const other=phCache.some(p=>!p.n);
+  return `<div class="memo" id="memo"><div class="memoh">📝 チェキの記録 <small>この端末にだけ保存</small></div>${ckHtml()}
+    <label class="mlab" for="mtext">メモ</label>
+    <textarea id="mtext" rows="3" autocomplete="off" autocorrect="on" data-form-type="other" name="chat-note" placeholder="例：セトリ、会場の様子、次に行きたいライブ">${esc(m.m||"")}</textarea>
+    <div class="phs" id="phs" data-pn="">${phGrid("")}</div>
+    <label class="addph sm"><input type="file" class="phin2" data-pn="" accept="image/*" multiple hidden>＋ ${other?"そのほかの写真":"会場などの写真"}を追加</label>
+    <button type="button" class="btn done" data-memodone="1">完了</button></div>`; };
+drawPhotos=async function(){ const list=await photoList(memoKey); photoUrls.forEach(u=>URL.revokeObjectURL(u)); photoUrls=[];
+  phCache=list.map(p=>{ const u=URL.createObjectURL(p.blob); photoUrls.push(u); return {id:p.id,n:p.n||"",u}; });
+  document.querySelectorAll("#memo .phs[data-pn]").forEach(b=>{ b.innerHTML=phGrid(b.dataset.pn); });
+  const m=memoOf(memoKey); if(m&&m.p!==list.length){ m.p=list.length; memoClean(memoKey); saveMemos(); } };
+document.addEventListener("change", async ev=>{ const t=ev.target; if(!t.classList||!t.classList.contains("phin2")) return;
+  const files=[...t.files].slice(0,10), n=t.dataset.pn||""; t.value=""; if(!files.length) return; toast("写真を保存しています…"); let ok=0;
+  for(const f of files){ try{ const b=await shrink(f); await photoPut({id:`${memoKey}|${Date.now()}|${Math.random().toString(36).slice(2,7)}`,k:memoKey,n,blob:b,at:Date.now()}); ok++; }catch(e){} }
+  const m=memoEnsure(memoKey,memoEv); m.at=Date.now(); await drawPhotos(); saveMemos(); toast(ok?`写真を${ok}枚保存しました`:"写真を保存できませんでした"); });
+// 完了：打ちかけの文字もその場で保存して閉じる
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("button[data-memodone]"); if(!b) return; ev.stopImmediatePropagation();
+  clearTimeout(memoTimer); clearTimeout(talkTimer); const m=memoEnsure(memoKey,memoEv);
+  const mt=document.getElementById("mtext"); if(mt) m.m=guard(mt.value).slice(0,3000);
+  document.querySelectorAll(".talk.edit").forEach(tb=>{ const n=tb.dataset.tn; const L=talkEnsure(n); tb.querySelectorAll("textarea[data-ti]").forEach(x=>{ const i=+x.dataset.ti; if(L[i]) L[i].t=guard(x.value).slice(0,300); }); });
+  m.at=Date.now(); memoClean(memoKey); saveMemos(); closeSheet(); toast("きろくに保存しました"); },true);
+// チェキの記録は「きろく」の行ったライブからだけ書く。予定の画面には入り口だけ出す
+let memoHere=false;
+const _attachMemoV=attachMemo;
+attachMemo=function(e,k){ if(memoHere){ _attachMemoV(e,k); return; }
+  const sh=document.getElementById("sheet"); if(!sh||!e||!e.d||e.d>TODAY) return;
+  sh.insertAdjacentHTML("beforeend",`<button type="button" class="btn sub torec" data-torec="${esc(k)}">📝 ${hasMemo(k)?"きろくを見る":"行ったライブとして、きろくにチェキを書く"} ›</button>`); };
+const _openVisitV=openVisit;
+openVisit=function(ks,idx){ memoHere=true; phCache=[]; try{ _openVisitV(ks,idx); } finally{ memoHere=false; } autoGrow(); };
+function visitFor(k){ const v=visitsOf(recItems()).find(v=>v.ks.includes(k)); return v?[v.ks,Math.max(0,v.ks.slice().sort((a,b)=>(hasMemo(b)?1:0)-(hasMemo(a)?1:0)).indexOf(k))]:[[k],0]; }
+openRecord=function(k){ const [ks,i]=visitFor(k); openVisit(ks,i); };
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("button[data-torec]"); if(!b) return; ev.stopImmediatePropagation();
+  const k=b.dataset.torec; const e=DATA.events.find(x=>key(x)===k);
+  if(e&&!hasMemo(k)){ (typeof clusterKeys==="function"?clusterKeys(e):[k]).forEach(x=>going.add(x)); save(); syncGone(); }
+  closeSheet(); tab="rec"; recView="live"; document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x.dataset.tab==="rec")); render(); window.scrollTo(0,0); openRecord(k); },true);
+// きろくの一覧の会話も同じ見た目にする
+chekiView=function(x){ return Object.entries(x.ck).filter(([n])=>n!==NONAME).map(([n,c])=>{ const tk=talkOf(memos[x.k],n).filter(l=>(l.t||"").trim());
+    return `<div class="rck" style="--mc:${memColor(x.g,n)}"><div class="rckh">${ava(x.g,n)}<b>${esc(n)}</b><small>${esc(short(x.g))}</small><i>${c}枚</i></div>${tk.length?`<div class="talk">${tk.map(l=>`<div class="tl ${l.w==="m"?"me":"idol"}">${l.w==="m"?meAva():ava(x.g,n)}<div class="tw">${who(x.g,n,l.w)}<span class="bb">${esc(l.t)}</span></div></div>`).join("")}</div>`:""}</div>`; }).join("")
+    +(x.ck[NONAME]?`<div class="rck"><div class="rckh"><span class="mh">♡</span><b>名前なし</b><i>${x.ck[NONAME]}枚</i></div></div>`:""); };
