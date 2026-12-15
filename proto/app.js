@@ -1522,3 +1522,29 @@ document.addEventListener("click",ev=>{ const t=ev.target; if(!t.closest) return
     if(k==="live"||k==="cheki") openStatList(k); else { recView=k; recMem=null; renderRec(); } return; }
   const m=t.closest("button[data-stmem]"); if(m){ ev.stopImmediatePropagation(); const [g,...n]=m.dataset.stmem.split("|"); closeSheet(); recView="live"; recMem={g,n:n.join("|")}; renderRec(); window.scrollTo(0,0); return; }
 },true);
+
+/* ===== 仕様が変わったとき、入力済みの内容も新しい仕様に合わせる仕組み（2026-12-15 そうたさんの指示） =====
+   ・変える前に、入力済みの内容を端末の中に丸ごと控える（直近3回分）
+   ・変えた後に「行く・注目・チェキの記録・メモ・会話」が1つも減っていないか確かめ、減っていたら控えから元に戻す
+   ・数字（行ったライブの数など）は保存せず、毎回その時の仕様で数え直すので、仕様が変わると自動で合う */
+const SPEC_STEPS=[]; // {v:番号, name:"何を変えたか", run(){…}}  ※消す処理は書かない。足す・置きかえるだけ
+function specSnapshot(){ return {going:[...going],watch:[...watch],memo:JSON.parse(JSON.stringify(memos||{}))}; }
+function specAmount(s){ let ck=0, txt=0, talk=0; Object.values(s.memo||{}).forEach(m=>{ if(!m) return; ck+=+m.c||0; txt+=(m.m||"").length;
+  Object.values(m.talk||{}).forEach(L=>(L||[]).forEach(l=>{ talk+=(l.t||"").length; })); });
+  return {going:s.going.length,watch:s.watch.length,memos:Object.keys(s.memo||{}).length,ck,txt,talk}; }
+function specBackup(tag){ try{ const list=JSON.parse(LS.getItem("spec_bk")||"[]"); list.push({tag,at:new Date().toISOString(),data:specSnapshot()});
+  LS.setItem("spec_bk",JSON.stringify(list.slice(-3))); }catch(e){} }
+function runSpec(all){ const cur=+(LS.getItem("spec")||0); const todo=SPEC_STEPS.filter(s=>all||s.v>cur).sort((a,b)=>a.v-b.v); if(!todo.length) return;
+  const before=specSnapshot(), b=specAmount(before); specBackup("仕様"+cur+"の時点");
+  for(const s of todo){ try{ s.run(); }catch(e){ console.warn("仕様の切りかえで失敗",s.name,e); } }
+  const a=specAmount(specSnapshot()); const lost=Object.keys(b).filter(k=>a[k]<b[k]);
+  if(lost.length){ // 1つでも減っていたら元に戻す（消えたり変わったりしないように）
+    going.clear(); before.going.forEach(k=>going.add(k)); watch.clear(); before.watch.forEach(k=>watch.add(k)); memos=before.memo; save(); saveMemos();
+    console.warn("入力済みの内容が減るので、仕様の切りかえを取り消しました",lost); return; }
+  save(); saveMemos(); LS.setItem("spec",String(todo[todo.length-1].v)); }
+/* 仕様1：行ったライブは「イベント単位」で数える（4組とチェキを撮ったFESも1本）。数え直すだけなので、入力済みの内容は変えない */
+SPEC_STEPS.push({v:1,name:"行ったライブをイベント単位で数える",run(){}});
+/* 仕様2：複数グループのイベントは、行く・注目をイベントごとにまとめる（入力済みの「行く」にも同じイベントの他グループを足す。外すことはしない） */
+SPEC_STEPS.push({v:2,name:"行く・注目をイベントごとにまとめる",run(){ [going,watch].forEach(set=>{ [...set].forEach(k=>{ const e=DATA.events.find(x=>key(x)===k); if(e) clusterKeys(e).forEach(k2=>set.add(k2)); }); }); }});
+runSpec();
+if(typeof migrateKeys==="function"){ const _mkS=migrateKeys; migrateKeys=function(){ _mkS(); runSpec(true); }; }
