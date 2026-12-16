@@ -1464,7 +1464,7 @@ ckHtml=function(){ const m=memoOf(memoKey)||{}; const ck=ckOf(m); const g=memoEv
     ${names.map(row).join("")}
     ${mem.length||prev.length?`<div class="cks"><small>一緒に撮ったメンバーを選ぶ</small>${mem.concat(prev).map(n=>`<button type="button" class="chip mchip" data-ck="${esc(n)}" data-d="1">${heart(g,n)}${esc(n)}</button>`).join("")}</div>`:""}
     ${(MEMB.groups||{})[g]&&MEMB.groups[g].note?`<p class="cknote">${esc(MEMB.groups[g].note)}。丸を押すと色を変えられます</p>`:""}
-    <div class="cka"><input type="text" id="ckin" maxlength="20" placeholder="一覧にいないメンバー" autocomplete="off" autocorrect="off" data-form-type="other" enterkeyhint="done"><button type="button" data-ckadd="1">追加</button></div></div>`; };
+    ${membersOf(g).length?"":`<div class="cka"><input type="text" id="ckin" maxlength="20" placeholder="一緒に撮ったメンバー" autocomplete="off" autocorrect="off" data-form-type="other" enterkeyhint="done"><button type="button" data-ckadd="1">追加</button></div>`}</div>`; }; // メンバー一覧があるグループは選ぶだけ（2026-12-16 確認済み）
 memoHtml=function(k){ const m=memoOf(k)||{}; const other=phCache.some(p=>!p.n);
   return `<div class="memo" id="memo"><div class="memoh">📝 チェキの記録 <small>この端末にだけ保存</small></div>${ckHtml()}
     <label class="mlab" for="mtext">メモ</label>
