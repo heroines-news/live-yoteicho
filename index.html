@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.json">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover">
-<title>ライブ予定帳（試作品）</title>
+<title>ライブ予定帳</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ライブ予定帳">
@@ -312,6 +312,38 @@ nav button.on svg{filter:drop-shadow(0 2px 6px var(--glow))}
 /* 特典会の時間・1日のプラン */
 .lu.hasgt{flex-wrap:wrap}.lug{order:9;flex-basis:100%;font-size:12px;color:#b45309;font-weight:700;margin-top:2px}
 .gtline{margin:10px 0 0;font-size:13px;color:#b45309;font-weight:700}
+/* きろく（イベント単位）・チェキの会話 2026-12-14 */
+.evh[data-ch]{cursor:pointer}
+.visit{background:#fff;border-radius:16px;margin:0 0 10px;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden}
+.visit .vh{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:12px;text-align:left;color:var(--ink)}
+.visit .vt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.visit .vt>b{font-size:15px;line-height:1.35}
+.visit .vg{display:flex;flex-wrap:wrap;gap:4px}.visit .vw{font-size:12.5px;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.visit .vw.no{color:var(--pink);font-weight:700}.vwn{font-weight:800;color:var(--ink);white-space:nowrap}.vwn small{color:var(--sub);font-weight:700;margin-left:1px}
+.visit .ar{color:var(--sub);font-size:20px}
+.vck{padding:0 12px 10px;display:flex;flex-direction:column;gap:8px}
+.rck{background:#faf8fc;border-radius:12px;padding:8px 10px}.rckh{display:flex;align-items:center;gap:6px;font-size:14px}.rckh small{color:var(--sub);font-size:11px}.rckh i{margin-left:auto;font-style:normal;font-weight:800;font-size:13px}
+.mh{font-size:15px;line-height:1}
+.talk{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.tl{display:flex;align-items:flex-start;gap:6px}.tl.me{flex-direction:row-reverse}
+.tl .sp{flex:none;width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:15px;padding:0}
+.tl .bb{max-width:80%;background:#fff;border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:6px 10px;font-size:13.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.tl.me .bb{background:#e9f3ff;border-color:#cfe3fb;border-radius:14px 14px 4px 14px}
+.vmemo{margin:0 12px 12px;font-size:12.5px;color:var(--sub)}
+.vhead{display:flex;align-items:center;gap:10px;margin:4px 0 8px}.vhead h2{margin:0;font-size:18px;line-height:1.35}
+.vtabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.vnote{font-size:12px;color:var(--sub);margin:2px 0 8px}
+.ckm2{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.hbtn{border:0;background:none;padding:0 4px 0 0;font-size:16px}
+.talk.edit .tl textarea{flex:1;min-width:0;border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:7px 10px;font-size:16px;font-family:inherit;line-height:1.45;resize:none;overflow:hidden;background:#fff;box-sizing:border-box}
+.talk.edit .tl.me textarea{background:#e9f3ff;border-color:#cfe3fb;border-radius:14px 14px 4px 14px}
+.talk.edit .tx{flex:none;border:0;background:none;color:var(--sub);font-size:16px;padding:4px}
+.tadd{display:flex;gap:6px;flex-wrap:wrap}.ckbox .tadd button{display:inline-flex;align-items:center;gap:2px;width:auto;height:auto;min-width:0;border:1px dashed var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap}
+.vwho{font-size:12px;font-weight:800;color:var(--sub)}.vgs{font-size:12px;color:var(--sub);font-weight:700}
+.mchip{display:inline-flex;align-items:center;gap:3px}
+.cknote{font-size:11.5px;color:var(--sub);margin:6px 0 0}
+.colpick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:6px}.colpick small{width:100%;font-size:12px;color:var(--sub)}
+.colpick button{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}.colpick button.on{box-shadow:0 0 0 2px var(--ink)}
+a.imp{text-decoration:none;color:inherit;display:flex}
+
 .evm .drs{color:var(--sub);font-weight:700}.drs1{font-size:12px;color:var(--sub);font-weight:700;margin-top:2px}.phead small.pdr{display:block;font-weight:700}
 .planbtn{display:flex;align-items:center;gap:6px;width:100%;margin:12px 0 0;border:1px solid #f9c6d8;background:#fff0f6;color:var(--ink);border-radius:14px;padding:12px 14px;font-weight:800;font-size:15px;text-align:left}
 .planbtn .pbt{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}.planbtn small{font-weight:600;color:var(--sub);font-size:12px}
@@ -442,6 +474,30 @@ html,body{touch-action:manipulation}button,a,.ev,.ttr,.cell,.sd{touch-action:man
 .lu.me{box-shadow:0 0 0 2px var(--a1) inset}.lut{width:92px;flex:none;font-weight:800;font-size:12.5px;color:var(--sub)}
 .lus{font-size:10.5px;font-weight:800;color:#fff;background:var(--a1);border-radius:999px;padding:1px 7px}
 .lun{margin-left:auto;font-size:11px;color:var(--a2);font-weight:800}.lua{margin-left:auto;color:var(--sub);font-size:18px}
+
+/* 12/14夜 チェキ記録：誰の発言か分かる見た目 */
+.av{flex:none;width:28px;height:28px;border-radius:50%;background:var(--mc,#999);color:#fff;font-weight:800;font-size:13px;display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.av.me{background:#e9f3ff;border:1px solid #cfe3fb;font-size:15px}
+.tl .sp{width:auto;height:auto;border:0;background:none}
+.tw{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.tl.me .tw{align-items:flex-end}.tl .tw .bb{max-width:100%}
+.who{font-size:11px;font-weight:800;line-height:1.2;padding:0 4px}.who.me{color:#3b7bd6}
+.tl.idol .bb,.talk.edit .tl.idol textarea{background:color-mix(in srgb,var(--mc,#999) 10%,#fff);border-color:color-mix(in srgb,var(--mc,#999) 45%,#fff)}
+.talk.edit .tl .tw textarea{width:100%}
+.talk:not(.edit) .tw{flex:0 1 auto;max-width:82%}
+.tl.idol .tw{align-items:flex-start}.tl.me .tw textarea{text-align:left}
+.ckm2{border-left:4px solid var(--mc,#ccc);padding-left:8px;border-radius:2px}
+.rck{border-left:4px solid var(--mc,#ddd)}.rckh .av{width:24px;height:24px;font-size:12px}
+.addph.sm{padding:8px;font-size:12.5px;margin-top:6px}
+.btn.done{display:block;width:100%;margin-top:14px}
+.torec{display:block;width:100%;margin-top:14px}
+
+/* きろく：数字を押すと一覧 */
+.rstats .stb{cursor:pointer;position:relative}.rstats .stb:active{transform:scale(.97)}
+.rstats .stb:nth-child(-n+2)::after{content:"一覧 ›";position:absolute;top:4px;right:6px;font-size:9px;color:var(--sub);font-weight:700}
+.slr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line);padding:11px 2px;font:inherit;color:inherit}
+.slr .sd{flex:none;width:44px;text-align:center;font-weight:800;font-size:14px;line-height:1.2}.slr .sd small{display:block;font-size:10.5px;color:var(--sub)}
+.slr .si{flex:1;min-width:0;display:flex;flex-direction:column}.slr .si b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.slr .si small{font-size:11.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slr .sc{flex:none;font-size:14px}.slr .ar{flex:none;color:var(--sub)}
 </style>
 </head>
 <body>
