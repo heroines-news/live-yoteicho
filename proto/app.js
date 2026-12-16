@@ -1548,3 +1548,66 @@ SPEC_STEPS.push({v:1,name:"行ったライブをイベント単位で数える",
 SPEC_STEPS.push({v:2,name:"行く・注目をイベントごとにまとめる",run(){ [going,watch].forEach(set=>{ [...set].forEach(k=>{ const e=DATA.events.find(x=>key(x)===k); if(e) clusterKeys(e).forEach(k2=>set.add(k2)); }); }); }});
 runSpec();
 if(typeof migrateKeys==="function"){ const _mkS=migrateKeys; migrateKeys=function(){ _mkS(); runSpec(true); }; }
+
+/* ===== 12/16 アイドルナビを参考に：グループのページ・ライブ詳細の整理・きろくボタン・記念日と生誕祭・共有 ===== */
+let ANNIV={}; try{ ANNIV=JSON.parse(LS.getItem("anniv")||"{}")||{}; }catch(e){}
+const saveAnniv=()=>{ try{ LS.setItem("anniv",JSON.stringify(ANNIV)); }catch(e){} };
+const daysBetween=(a,b)=>Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5);
+function annivInfo(start){ if(!start||start>TODAY) return null; const n=daysBetween(start,TODAY)+1;
+  const marks=[]; [100,200,300,500,1000,1500,2000].forEach(d=>marks.push({d:addDays(start,d-1),label:`${d}日目`}));
+  for(let y=1;y<=10;y++){ const s=new Date(start+"T00:00:00"); s.setFullYear(s.getFullYear()+y); marks.push({d:s.toISOString().slice(0,10),label:`${y}周年`}); }
+  const next=marks.filter(m=>m.d>=TODAY).sort((a,b)=>a.d.localeCompare(b.d))[0];
+  return {n, next, left: next?daysBetween(TODAY,next.d):null}; }
+const mapUrl=v=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(v);
+const appUrl=h=>location.origin+location.pathname+"#"+h;
+async function shareIt(title,text,url){ try{ if(navigator.share){ await navigator.share({title,text,url}); return; } }catch(e){ return; }
+  try{ await navigator.clipboard.writeText(`${text}\n${url}`); toast("リンクをコピーしました"); }catch(e){ toast("共有できませんでした"); } }
+// 対バン：同じ日・同じ会場（同じイベント）に出るほかのグループと回数
+function taiban(g){ const mine=DATA.events.filter(e=>e.g===g); const by={};
+  mine.forEach(e=>{ const lu=lineupOf(e); lu.filter(x=>x.g!==g).forEach(x=>{ const r=by[x.g]=by[x.g]||{g:x.g,n:0,next:"",evs:new Set()}; const id=e.d+"|"+nk(e.v||e.t);
+    if(!r.evs.has(id)){ r.evs.add(id); r.n++; if(e.d>=TODAY&&(!r.next||e.d<r.next)) r.next=e.d; } }); });
+  return Object.values(by).sort((a,b)=>b.n-a.n||(a.next||"9").localeCompare(b.next||"9")); }
+let gpTab="base";
+function openGroup(g){ const sh=document.getElementById("sheet"); const info=(MEMB.groups||{})[g]||{}; const col=color(g);
+  const up=DATA.events.filter(e=>e.g===g&&e.d>=TODAY).sort((a,b)=>(a.d+(a.tm[0]||"99")).localeCompare(b.d+(b.tm[0]||"99")));
+  const an=annivInfo(ANNIV[g]); const tb=taiban(g);
+  const base=`<div class="gpsec"><h3>メンバー</h3>${membersOf(g).length?`<div class="gpmem">${membersOf(g).map(m=>`<span class="gpm"><i style="background:${memColor(g,m.n)}"></i>${esc(m.n)}<small>${esc(m.cn||"")}</small></span>`).join("")}</div>`:'<p class="note" style="text-align:left">メンバーの情報はまだありません</p>'}</div>
+    <div class="gpsec"><h3>公式</h3>${info.x?`<a class="gplink" href="https://x.com/${esc(info.x)}" target="_blank" rel="noopener">𝕏 @${esc(info.x)}</a>`:'<p class="note" style="text-align:left">公式アカウントを調べています</p>'}</div>
+    <div class="gpsec"><h3>推し始めた日</h3><div class="gpann"><input type="date" class="anin" data-ann="${esc(g)}" value="${esc(ANNIV[g]||"")}" max="${TODAY}">
+      ${an?`<span>推して<b>${an.n}</b>日目${an.next?`・${esc(an.next.label)}まであと${an.left}日`:""}</span>`:'<span class="sub">設定すると、記念日をお知らせします</span>'}</div></div>`;
+  const sched=up.length?up.slice(0,30).map(e=>`<button type="button" class="slr" data-gpe="${DATA.events.indexOf(e)}"><span class="sd">${md(e.d)}<small>${WD[dow(e.d)]}</small></span><span class="si"><b>${esc(cleanTitle(e.t))}</b><small>${e.tm[0]?esc(e.tm[0].replace("-","〜"))+"・":""}${esc(e.v||"会場未定")}</small></span><span class="ar">›</span></button>`).join(""):'<div class="empty small">今後の予定はまだありません</div>';
+  const tbh=tb.length?`<p class="note" style="text-align:left;margin:0 0 6px">同じイベントに一緒に出る回数（データにある予定から数えています）</p>`+tb.slice(0,15).map((r,i)=>`<button type="button" class="slr" data-gp="${esc(r.g)}"><span class="tbr">${i+1}</span><i class="gdot" style="background:${color(r.g)}"></i><span class="si"><b>${esc(r.g)}</b><small>${r.next?`次は${md(r.next)}`:"今後の共演予定なし"}</small></span><b class="sc">${r.n}回</b><span class="ar">›</span></button>`).join(""):'<div class="empty small">一緒に出る予定はまだありません</div>';
+  sh.innerHTML=`<div class="gphead" style="--gc:${col}"><div class="grab"></div><h2>${esc(g)}</h2>
+     <div class="gpbtns"><button type="button" class="pill ${oshi.has(g)?'on':''}" data-gposhi="${esc(g)}">${oshi.has(g)?"♥ 推し":"♡ 推しにする"}</button><button type="button" class="pill" data-gpshare="${esc(g)}">共有</button></div></div>
+   <div class="gptabs">${[["base","基本"],["sched",`予定 ${up.length}`],["tb","対バン"]].map(([k,l])=>`<button type="button" class="${gpTab===k?'on':''}" data-gptab="${k}" style="--gc:${col}">${l}</button>`).join("")}</div>
+   <div class="gpbody">${gpTab==="base"?base:gpTab==="sched"?sched:tbh}</div>`;
+  sh.style.display="block"; sh.scrollTop=0; document.getElementById("bg").style.display="block"; sh.dataset.gpcur=g; }
+document.addEventListener("click",ev=>{ const t=ev.target; if(!t.closest) return;
+  const gp=t.closest("[data-gp]"); if(gp){ ev.stopImmediatePropagation(); gpTab="base"; openGroup(gp.dataset.gp); return; }
+  const tb=t.closest("[data-gptab]"); if(tb){ ev.stopImmediatePropagation(); gpTab=tb.dataset.gptab; openGroup(document.getElementById("sheet").dataset.gpcur); return; }
+  const ge=t.closest("[data-gpe]"); if(ge){ ev.stopImmediatePropagation(); openSheet(DATA.events[+ge.dataset.gpe]); return; }
+  const go=t.closest("[data-gposhi]"); if(go){ ev.stopImmediatePropagation(); const g=go.dataset.gposhi; oshi.has(g)?oshi.delete(g):oshi.add(g); save(); openGroup(g); render(); return; }
+  const gs=t.closest("[data-gpshare]"); if(gs){ ev.stopImmediatePropagation(); const g=gs.dataset.gpshare; shareIt(`${g}の予定`,`${g}のライブ予定（ライブ予定帳）`,appUrl("g="+encodeURIComponent(g))); return; }
+  const es=t.closest("[data-evshare]"); if(es){ ev.stopImmediatePropagation(); const e=DATA.events[+es.dataset.evshare]; shareIt(e.t,`${md(e.d)}(${WD[dow(e.d)]}) ${e.g}「${cleanTitle(e.t)}」${e.v?" @"+e.v:""}`,appUrl("e="+encodeURIComponent(key(e)))); return; }
+},true);
+document.addEventListener("change",ev=>{ const t=ev.target; if(!t.matches||!t.matches("input[data-ann]")) return; const g=t.dataset.ann;
+  if(t.value&&t.value<=TODAY) ANNIV[g]=t.value; else delete ANNIV[g]; saveAnniv(); openGroup(g); render(); toast(ANNIV[g]?"推し始めた日を保存しました":"推し始めた日を消しました"); });
+// ライブ詳細：グループ名を押すとグループのページ／会場に地図・共有ボタン
+const _openSheetGP=openSheet;
+openSheet=function(e){ _openSheetGP(e); const sh=document.getElementById("sheet"); if(!sh) return; delete sh.dataset.gpcur;
+  const gEl=sh.querySelector(".g"); if(gEl&&!gEl.querySelector("button")){ gEl.innerHTML=`<button type="button" class="gplink2" data-gp="${esc(e.g)}" style="color:${color(e.g)}">${esc(e.g)} ›</button>`; }
+  sh.querySelectorAll(".row").forEach(r=>{ const s=r.children; if(s.length===2&&s[0].textContent.trim()==="会場"&&e.v&&!r.querySelector(".maplink")) s[1].insertAdjacentHTML("beforeend",` <a class="maplink" href="${mapUrl(e.v)}" target="_blank" rel="noopener">地図で開く</a>`); });
+  const btns=sh.querySelector(".btns"); if(btns&&!sh.querySelector("[data-evshare]")) btns.insertAdjacentHTML("beforeend",`<button type="button" class="btn sub" data-evshare="${DATA.events.indexOf(e)}">友だちに共有</button>`);
+};
+// 記念日と生誕祭：ホームとお知らせに出す
+function annivItems(){ const out=[]; Object.entries(ANNIV).forEach(([g,d])=>{ const a=annivInfo(d); if(a&&a.next&&a.left<=7) out.push({g,txt:a.left===0?`今日は${g}を推して${a.next.label}！`:`${g}を推して${a.next.label}まであと${a.left}日`,d:a.next.d}); }); return out; }
+// 生誕祭：推しのグループか「行く」にした予定だけ、30日以内を3件まで
+function seitanItems(){ return DATA.events.filter(e=>e.d>=TODAY&&e.d<=addDays(TODAY,30)&&/生誕|バースデー|birthday/i.test(e.t)&&(oshi.has(e.g)||going.has(key(e)))).sort((a,b)=>a.d.localeCompare(b.d)).slice(0,3); }
+const _renderMyAN=renderMy;
+renderMy=function(){ _renderMyAN(); const my=document.getElementById("my"); if(!my) return; const an=annivItems(), st=seitanItems(); if(!an.length&&!st.length) return;
+  my.insertAdjacentHTML("afterbegin",`<div class="annbox">${an.map(x=>`<button type="button" class="annr" data-gp="${esc(x.g)}">🎉 ${esc(x.txt)}</button>`).join("")}${st.map(e=>`<button type="button" class="annr" data-gpe="${DATA.events.indexOf(e)}">🎂 ${md(e.d)}(${WD[dow(e.d)]}) ${esc(e.g)}「${esc(cleanTitle(e.t))}」</button>`).join("")}</div>`); };
+const _inboxItemsAN=inboxItems;
+inboxItems=function(){ const it=_inboxItemsAN(); annivItems().forEach(x=>it.push({id:"an|"+x.g+"|"+x.d,ic:"🎉",t:x.txt,sub:"推し始めた日から数えています",sort:"1"+x.d})); return it.sort((a,b)=>a.sort<b.sort?-1:1); };
+// 共有されたリンクから開いたとき
+window.addEventListener("load",()=>{ setTimeout(()=>{ const h=decodeURIComponent(location.hash.slice(1)); if(h.startsWith("g=")){ const g=h.slice(2); if(DATA.groups.includes(g)) openGroup(g); }
+  else if(h.startsWith("e=")){ const e=DATA.events.find(x=>key(x)===h.slice(2)); if(e) openSheet(e); } },600); });
