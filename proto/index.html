@@ -528,10 +528,20 @@ nav button[data-tab="my"]{color:#a19bb2}nav button[data-tab="my"].on{color:var(-
 .gpban{width:100%;height:100%;object-fit:cover;display:block}
 .gpicon{position:absolute;left:18px;bottom:-22px;width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:#fff;object-fit:cover;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .gpphoto:not(:has(.gpban)){aspect-ratio:auto;height:30px;background:none}
+
+.alertbar{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;margin:12px 0 4px;padding:10px 12px;border-radius:14px;background:#fff;box-shadow:0 0 0 1.5px #ffd1e6 inset;font:inherit;color:var(--ink)}
+.alertbar.hot{background:#fff1f5;box-shadow:0 0 0 1.5px #ff8fb4 inset}
+.alertbar .abi{flex:none;font-size:18px;position:relative}.alertbar.hot .abi::after{content:"";position:absolute;right:-2px;top:-1px;width:8px;height:8px;border-radius:50%;background:#e5363d;box-shadow:0 0 0 2px #fff;animation:abp 1.6s infinite}
+@keyframes abp{0%,100%{opacity:1}50%{opacity:.35}}
+.alertbar .abt{flex:1;min-width:0;display:flex;flex-direction:column}.alertbar b{font-size:14px}.alertbar em{font-style:normal;margin-left:8px;font-size:11.5px;font-weight:800;color:#fff;background:#e5363d;border-radius:999px;padding:2px 8px;vertical-align:1px}
+.alertbar small{font-size:12px;color:var(--sub);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.alertbar .ar{flex:none;color:var(--sub)}
+.imps-all{margin-top:4px}
+.gpl{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(0,0,0,.25);text-underline-offset:3px}
+.gp.gpl{text-decoration:none}
 </style>
 </head>
 <body>
-<div class="phone"><div class="protobar">試作品：ホームを真ん中に・グループのページ（写真・メンバー・予定）・会場の地図・共有ボタンを足した版です（今のアプリは変わりません）</div>
+<div class="phone"><div class="protobar">試作品：ホームは自分のカレンダーを最初に（お知らせは上の帯）・グループ名はどこを押してもグループのページ・写真つきのグループのページを足した版です（今のアプリは変わりません）</div>
 <header>
   <div class="top"><div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span><div><h1>ライブ予定帳</h1><small>HEROINES のライブ・イベント</small></div></div><div style="display:flex;gap:4px;align-items:center"><button type="button" class="bell" id="bell" data-a="inbox" aria-label="お知らせ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span class="dot" id="dot"></span></button></div></div>
   

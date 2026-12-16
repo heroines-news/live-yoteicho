@@ -1584,3 +1584,34 @@ openSheet=function(e){ _openSheetGP(e); const sh=document.getElementById("sheet"
 // 共有されたリンクから開いたとき
 window.addEventListener("load",()=>{ setTimeout(()=>{ const h=decodeURIComponent(location.hash.slice(1)); if(h.startsWith("g=")){ const g=h.slice(2); if(DATA.groups.includes(g)) openGroup(g); }
   else if(h.startsWith("e=")){ const e=DATA.events.find(x=>key(x)===h.slice(2)); if(e) openSheet(e); } },600); });
+
+/* ===== 12/16夜 ホームは自分のカレンダーを最初に。お知らせは上の細い帯にまとめ、押すと全部見られる ===== */
+const _renderMyCal=renderMy;
+renderMy=function(){ _renderMyCal(); const my=document.getElementById("my"); if(!my) return;
+  const imps=my.querySelector(".imps"); let list="", n=0, hot=0, first="";
+  if(imps){ list=imps.innerHTML.replace(/<details>|<\/details>|<summary>[^<]*<\/summary>/g,""); const rows=imps.querySelectorAll(".imp"); n=rows.length; hot=imps.querySelectorAll(".due.hot").length;
+    const r0=rows[0]; first=r0?(r0.querySelector(".it b")||r0).textContent.trim():""; imps.remove(); }
+  window.__impList=list;
+  // 自分のカレンダー（行く予定）を一番上に、チケット（行く予定の一覧）はその下へ
+  const calH=[...my.querySelectorAll("h3")].find(h=>h.textContent.includes("行く予定のカレンダー"));
+  const tix=my.querySelector(".tix"), dl=my.querySelector(".daylist");
+  if(calH){ const parts=[calH]; let x=calH.nextElementSibling; while(x&&x!==dl){ parts.push(x); x=x.nextElementSibling; } if(dl) parts.push(dl);
+    const frag=document.createDocumentFragment(); parts.forEach(p=>frag.appendChild(p)); my.insertBefore(frag,my.firstChild);
+    if(tix&&dl) dl.after(tix); }
+  if(n) my.insertAdjacentHTML("afterbegin",`<button type="button" class="alertbar ${hot?"hot":""}" data-impall="1"><span class="abi">🔔</span><span class="abt"><b>締切・お知らせ ${n}件${hot?`<em>今日・明日まで ${hot}件</em>`:""}</b><small>${esc(first)}</small></span><span class="ar">›</span></button>`); };
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-impall]"); if(!b) return; ev.stopImmediatePropagation();
+  const sh=document.getElementById("sheet"); sh.innerHTML=`<div class="grab"></div><div class="imps imps-all">${window.__impList||""}</div>`; sh.style.display="block"; sh.scrollTop=0; document.getElementById("bg").style.display="block"; },true);
+
+/* ===== アプリに出るグループ名は、どこを押してもグループのページが開く ===== */
+const GNAMES=new Map(); DATA.groups.filter(g=>g!=="HEROINES").forEach(g=>{ GNAMES.set(g,g); const s=short(g); if(s&&s!==g&&!GNAMES.has(s)) GNAMES.set(s,g); });
+const GSKIP='[data-pg],[data-oshi],[data-ck],[data-rg],[data-f],[data-gp],.chip,nav,input,textarea,select,label,.gphead,.ckbox,.colpick,.protobar,h2';
+function linkGroups(root){ if(!root||root.nodeType!==1) return;
+  const els=root.matches&&root.matches("span,small,b,div,em,strong,i,p,a")?[root,...root.querySelectorAll("span,small,b,div,em,strong,i,p")]:[...root.querySelectorAll("span,small,b,div,em,strong,i,p")];
+  els.forEach(el=>{ if(el.childElementCount||el.closest(GSKIP)) return; const t=el.textContent.trim(); if(!t) return;
+    if(GNAMES.has(t)){ el.dataset.gp=GNAMES.get(t); el.classList.add("gpl"); return; }
+    const parts=t.split("・"); if(parts.length>1&&parts.every(p=>GNAMES.has(p.trim()))) el.innerHTML=parts.map(p=>`<span class="gpl" data-gp="${esc(GNAMES.get(p.trim()))}">${esc(p.trim())}</span>`).join("・"); }); }
+new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1) linkGroups(n); })); }).observe(document.body,{childList:true,subtree:true});
+linkGroups(document.body);
+// 予定の行（押すとライブが開く）の中のグループ名を押したときも、グループのページを先に開く
+window.addEventListener("click",ev=>{ const t=ev.target; if(!t.closest) return; const gp=t.closest("[data-gp]"); if(!gp||gp.closest(GSKIP.replace("[data-gp],",""))) return;
+  ev.preventDefault(); ev.stopImmediatePropagation(); gpTab="base"; openGroup(gp.dataset.gp); },true);
