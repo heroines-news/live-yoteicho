@@ -60,7 +60,7 @@ service cloud.firestore {
         allow read: if signedIn() && (request.auth.uid == u || isAdmin());
         allow create: if signedIn() && request.resource.data.text is string
           && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
-          && ((request.auth.uid == u && request.resource.data.from == 'user') || (isAdmin() && request.resource.data.from == 'admin'));
+          && ((request.auth.uid == u && request.resource.data.from in ['user', 'auto']) || (isAdmin() && request.resource.data.from == 'admin'));
       }
     }
     match /stats/{day}/u/{u} {

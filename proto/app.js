@@ -1657,12 +1657,17 @@ async function inqListen(){ const fb=await fbReady(); if(!fb||INQ.unsub) return;
 function inqDot(){ const b=document.querySelector('nav [data-tab="settings"]'); if(!b) return; b.classList.toggle("hasdot",!!(INQ.unreadUser||INQ.adminNew)); }
 async function inqSend(text){ const fb=await fbReady(); if(!fb) throw new Error("off"); const {F,db,uid}=fb;
   await F.setDoc(F.doc(db,"inquiries",uid),{last:F.serverTimestamp(),lastFrom:"user",unreadAdmin:true,unreadUser:false},{merge:true});
+  const prev=INQ.msgs.length?INQ.msgs[INQ.msgs.length-1]:null;
   await F.addDoc(F.collection(db,"inquiries",uid,"msgs"),{from:"user",text,at:F.serverTimestamp()});
+  // すぐに受け付けの自動返信（続けて送ったときは重ねない）。内容への返事は、あとで運営から届く
+  if(!prev||prev.from!=="user") await F.addDoc(F.collection(db,"inquiries",uid,"msgs"),{from:"auto",text:AUTO_REPLY,at:F.serverTimestamp()});
   try{ LS.setItem("inq","1"); }catch(e){} }
+const AUTO_REPLY="お問い合わせありがとうございます。受け付けました。内容を確認して、運営からこちらにお返事します。";
+const whoOf=m=>m.from==="user"?"あなた":m.from==="auto"?"自動返信":"運営";
 async function inqRead(){ const fb=await fbReady(); if(!fb||!INQ.unreadUser) return; const {F,db,uid}=fb; INQ.unreadUser=false; inqDot(); F.setDoc(F.doc(db,"inquiries",uid),{unreadUser:false},{merge:true}).catch(()=>{}); }
 function fmtAt(t){ const d=t&&t.toDate?t.toDate():null; if(!d) return "送信中"; const j=new Date(d.getTime()+9*3600e3); return `${j.getUTCMonth()+1}/${j.getUTCDate()} ${String(j.getUTCHours()).padStart(2,"0")}:${String(j.getUTCMinutes()).padStart(2,"0")}`; }
 function inqHtml(){
-  const ms=INQ.msgs.map(m=>`<div class="bub ${m.from==="admin"?"them":"me"}"><div class="bt">${esc(m.text).replace(/\n/g,"<br>")}</div><small>${m.from==="admin"?"運営":"あなた"}・${fmtAt(m.at)}</small></div>`).join("");
+  const ms=INQ.msgs.map(m=>`<div class="bub ${m.from==="user"?"me":"them"}"><div class="bt">${esc(m.text).replace(/\n/g,"<br>")}</div><small>${whoOf(m)}・${fmtAt(m.at)}</small></div>`).join("");
   return `<section class="inq" id="inq"><h3>運営に問い合わせ</h3>
   <p class="inqnote">アプリの不具合、予定の間違い、ほしい機能などを送れます。返事はここに届きます。</p>
   ${ms?`<div class="bubs">${ms}</div>`:""}
@@ -1679,10 +1684,10 @@ function adminHtml(){ if(!INQ.admin) return "";
   return `<section class="adm"><h3>運営の画面</h3><p class="inqnote">1日に開いた人の数（端末の数・直近7日）</p>${st}<h4>問い合わせ${INQ.adminNew?`（新着 ${INQ.adminNew}）`:""}</h4>${li}</section>`; }
 async function adminOpen(id){ const {F,db}=window.__fb; const s=await F.getDocs(F.query(F.collection(db,"inquiries",id,"msgs"),F.orderBy("at"))); const ms=s.docs.map(d=>d.data());
   F.setDoc(F.doc(db,"inquiries",id),{unreadAdmin:false},{merge:true}).catch(()=>{});
-  const sh=document.getElementById("sheet"); sh.innerHTML=`<div class="grab"></div><h3>問い合わせ ${esc(id.slice(0,6))}</h3><div class="bubs">${ms.map(m=>`<div class="bub ${m.from==="admin"?"me":"them"}"><div class="bt">${esc(m.text).replace(/\n/g,"<br>")}</div><small>${m.from==="admin"?"運営":"利用者"}・${fmtAt(m.at)}</small></div>`).join("")}</div>
+  const sh=document.getElementById("sheet"); sh.innerHTML=`<div class="grab"></div><h3>問い合わせ ${esc(id.slice(0,6))}</h3><div class="bubs">${ms.map(m=>`<div class="bub ${m.from==="user"?"them":"me"}"><div class="bt">${esc(m.text).replace(/\n/g,"<br>")}</div><small>${m.from==="user"?"利用者":m.from==="auto"?"自動返信":(m.by==="tata"?"タタ":"運営")}・${fmtAt(m.at)}</small></div>`).join("")}</div>
   <div class="inqform"><textarea id="adtext" rows="3" maxlength="2000" aria-label="返信"></textarea><button type="button" class="inqsend" data-adsend="${esc(id)}">返信する</button></div>`;
   sh.style.display="block"; document.getElementById("bg").style.display="block"; sh.scrollTop=sh.scrollHeight; }
-async function adminSend(id,text){ const {F,db}=window.__fb; await F.addDoc(F.collection(db,"inquiries",id,"msgs"),{from:"admin",text,at:F.serverTimestamp()});
+async function adminSend(id,text){ const {F,db}=window.__fb; await F.addDoc(F.collection(db,"inquiries",id,"msgs"),{from:"admin",by:"sota",text,at:F.serverTimestamp()});
   await F.setDoc(F.doc(db,"inquiries",id),{last:F.serverTimestamp(),lastFrom:"admin",unreadUser:true,unreadAdmin:false},{merge:true}); }
 // 運営コード：アドレスの最後に #unei を付けて開くと入れる画面が出る（1回だけ）
 async function adminClaim(){ const code=(prompt("運営コードを入れてください")||"").trim(); if(!code) return; const fb=await fbReady(); if(!fb) return toast("つながりませんでした");
