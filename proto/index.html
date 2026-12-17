@@ -543,10 +543,26 @@ nav button[data-tab="my"]{color:#a19bb2}nav button[data-tab="my"].on{color:var(-
 .imps-all{margin-top:4px}
 .gpl{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(0,0,0,.25);text-underline-offset:3px}
 .gp.gpl{text-decoration:none}
+
+.inq,.adm,.inst{margin:18px 0 6px;padding:14px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px #f3d6e4 inset}
+.adm{box-shadow:0 0 0 1.5px #ff8fb4 inset}.inq h3,.adm h3,.inst h3{margin:0 0 6px;font-size:16px}.adm h4{margin:12px 0 6px;font-size:14px}
+.inqnote{margin:0 0 10px;font-size:12.5px;color:var(--sub);line-height:1.5}
+.bubs{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px}
+.bub{max-width:84%;display:flex;flex-direction:column;gap:3px}.bub.me{align-self:flex-end;align-items:flex-end}.bub.them{align-self:flex-start}
+.bub .bt{padding:9px 12px;border-radius:16px;font-size:14px;line-height:1.55;word-break:break-word;background:#f4f1f3}
+.bub.me .bt{background:var(--a1);color:#fff;border-bottom-right-radius:5px}.bub.them .bt{border-bottom-left-radius:5px}
+.bub small{font-size:11px;color:var(--sub)}
+.inqform{display:flex;gap:8px;align-items:flex-end}.inqform textarea{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:14px;border:1.5px solid #ecd3e0;resize:vertical;background:#fffafd}
+.inqsend,.instbtn{flex:none;border:0;border-radius:999px;padding:11px 16px;font:inherit;font-weight:800;color:#fff;background:var(--a1)}
+.inqsend:disabled{opacity:.6}
+.adstat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.adstat span{display:flex;flex-direction:column;padding:6px 0;border-radius:10px;background:#fff1f7}.adstat b{font-size:16px}.adstat small{font-size:11px;color:var(--sub)}
+.adrow{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-top:1px solid #f3e3eb;background:none;padding:10px 2px;font:inherit}.adrow small{color:var(--sub);font-size:12px;flex:none}.adrow.new span{font-weight:800;color:#e5363d}
+.inststeps{margin:4px 0 10px;padding-left:20px;font-size:14px;line-height:1.7}
+nav button.hasdot{position:relative}nav button.hasdot::after{content:"";position:absolute;top:6px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:#e5363d;box-shadow:0 0 0 2px #fff}
 </style>
 </head>
 <body>
-<div class="phone"><div class="protobar">試作品：ホームは自分のカレンダーを最初に（お知らせは上の太い帯）・グループ名はどこを押してもグループのページ・HEROINES（事務所）をグループとして出さない版です（今のアプリは変わりません）</div>
+<div class="phone"><div class="protobar">試作品：マイページの下に「運営に問い合わせ」・ホーム画面に追加の案内・電波がなくても開ける・利用者数を数える、を足した版です（今のアプリは変わりません）</div>
 <header>
   <div class="top"><div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span><div><h1>ライブ予定帳</h1><small>HEROINES のライブ・イベント</small></div></div><div style="display:flex;gap:4px;align-items:center"><button type="button" class="bell" id="bell" data-a="inbox" aria-label="お知らせ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span class="dot" id="dot"></span></button></div></div>
   

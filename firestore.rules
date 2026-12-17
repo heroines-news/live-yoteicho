@@ -44,5 +44,28 @@ service cloud.firestore {
         allow delete: if isMember(sid);
       }
     }
+
+    // ---- 12/17 運営への問い合わせ・利用者数 ----
+    // 運営コードはこのファイル（公開）には書かない。Firebaseに設定するときだけ本物に置きかえる
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.code == "__UNEI_CODE__";
+    }
+    match /inquiries/{u} {
+      allow read: if signedIn() && (request.auth.uid == u || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if signedIn() && (request.auth.uid == u || isAdmin());
+      match /msgs/{m} {
+        allow read: if signedIn() && (request.auth.uid == u || isAdmin());
+        allow create: if signedIn() && request.resource.data.text is string
+          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
+          && ((request.auth.uid == u && request.resource.data.from == 'user') || (isAdmin() && request.resource.data.from == 'admin'));
+      }
+    }
+    match /stats/{day}/u/{u} {
+      allow create, update: if signedIn() && request.auth.uid == u;
+      allow read: if isAdmin();
+    }
   }
 }

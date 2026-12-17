@@ -843,6 +843,7 @@ async function shFirebase(){
   // 端末に控えを残して、次に開いたときはすぐ表示する（使えないブラウザでは控えなしで動く）
   let db; try{ db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})}); }catch(e){ db=F.getFirestore(app); }
   const uid=await new Promise((res,rej)=>{ const off=U.onAuthStateChanged(auth,u=>{ if(u){ off(); res(u.uid); } }); U.signInAnonymously(auth).catch(rej); });
+  window.__fb={F,db,uid};
   const {collection,doc,query,where,onSnapshot,setDoc,updateDoc,deleteDoc,arrayUnion,arrayRemove,serverTimestamp,deleteField}=F;
   return { uid,
     watchSpaces:cb=>onSnapshot(query(collection(db,"spaces"),where("members","array-contains",uid)),s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),shFail),
@@ -1642,3 +1643,85 @@ linkGroups(document.body);
 // 予定の行（押すとライブが開く）の中のグループ名を押したときも、グループのページを先に開く
 window.addEventListener("click",ev=>{ const t=ev.target; if(!t.closest) return; const gp=t.closest("[data-gp]"); if(!gp||gp.closest(GSKIP.replace("[data-gp],",""))) return;
   ev.preventDefault(); ev.stopImmediatePropagation(); gpTab="base"; openGroup(gp.dataset.gp); },true);
+
+
+/* ===== 12/17 公開の準備：運営への問い合わせ・利用者数・電波がなくても開ける・ホーム画面に追加の案内 ===== */
+async function fbReady(){ if(!FB_CONFIG) return null; await shStart(); return window.__fb||null; }
+const INQ={msgs:[],admin:false,list:[],stats:null,unsub:null,sending:false,adminView:null};
+// 問い合わせ：送った人と運営だけが読める。運営はそうたさんのスマホ（運営コードを1回入れた端末）
+async function inqListen(){ const fb=await fbReady(); if(!fb||INQ.unsub) return; const {F,db,uid}=fb;
+  INQ.unsub=F.onSnapshot(F.query(F.collection(db,"inquiries",uid,"msgs"),F.orderBy("at")),s=>{ INQ.msgs=s.docs.map(d=>d.data()); if(tab==="settings") renderSettings(); },e=>console.warn("inq",e));
+  F.onSnapshot(F.doc(db,"inquiries",uid),d=>{ const x=d.data(); INQ.unreadUser=!!(x&&x.unreadUser); inqDot(); },()=>{});
+  try{ const a=await F.getDoc(F.doc(db,"admins",uid)); INQ.admin=a.exists(); }catch(e){ INQ.admin=false; }
+  if(INQ.admin) adminListen(); }
+function inqDot(){ const b=document.querySelector('nav [data-tab="settings"]'); if(!b) return; b.classList.toggle("hasdot",!!(INQ.unreadUser||INQ.adminNew)); }
+async function inqSend(text){ const fb=await fbReady(); if(!fb) throw new Error("off"); const {F,db,uid}=fb;
+  await F.setDoc(F.doc(db,"inquiries",uid),{last:F.serverTimestamp(),lastFrom:"user",unreadAdmin:true,unreadUser:false},{merge:true});
+  await F.addDoc(F.collection(db,"inquiries",uid,"msgs"),{from:"user",text,at:F.serverTimestamp()});
+  try{ LS.setItem("inq","1"); }catch(e){} }
+async function inqRead(){ const fb=await fbReady(); if(!fb||!INQ.unreadUser) return; const {F,db,uid}=fb; INQ.unreadUser=false; inqDot(); F.setDoc(F.doc(db,"inquiries",uid),{unreadUser:false},{merge:true}).catch(()=>{}); }
+function fmtAt(t){ const d=t&&t.toDate?t.toDate():null; if(!d) return "送信中"; const j=new Date(d.getTime()+9*3600e3); return `${j.getUTCMonth()+1}/${j.getUTCDate()} ${String(j.getUTCHours()).padStart(2,"0")}:${String(j.getUTCMinutes()).padStart(2,"0")}`; }
+function inqHtml(){
+  const ms=INQ.msgs.map(m=>`<div class="bub ${m.from==="admin"?"them":"me"}"><div class="bt">${esc(m.text).replace(/\n/g,"<br>")}</div><small>${m.from==="admin"?"運営":"あなた"}・${fmtAt(m.at)}</small></div>`).join("");
+  return `<section class="inq" id="inq"><h3>運営に問い合わせ</h3>
+  <p class="inqnote">アプリの不具合、予定の間違い、ほしい機能などを送れます。返事はここに届きます。</p>
+  ${ms?`<div class="bubs">${ms}</div>`:""}
+  <div class="inqform"><textarea id="inqtext" rows="3" maxlength="2000" aria-label="運営へのメッセージ" placeholder="例：12/20のライブの開演時間がちがうみたいです"></textarea>
+  <button type="button" class="inqsend" data-inqsend="1">送る</button></div></section>`; }
+// 運営の画面（運営の端末だけに出る）
+function adminListen(){ const {F,db}=window.__fb; F.onSnapshot(F.query(F.collection(db,"inquiries"),F.orderBy("last","desc")),s=>{ INQ.list=s.docs.map(d=>({id:d.id,...d.data()})); INQ.adminNew=INQ.list.filter(x=>x.unreadAdmin).length; inqDot(); if(tab==="settings") renderSettings(); },e=>console.warn("admin",e));
+  adminStats(); }
+async function adminStats(){ const {F,db}=window.__fb; const days=[...Array(7)].map((_,i)=>{ const d=new Date(Date.now()+9*3600e3-i*864e5); return d.toISOString().slice(0,10); });
+  try{ const n=await Promise.all(days.map(d=>F.getCountFromServer(F.collection(db,"stats",d,"u")).then(r=>r.data().count).catch(()=>0))); INQ.stats=days.map((d,i)=>({d,n:n[i]})); if(tab==="settings") renderSettings(); }catch(e){} }
+function adminHtml(){ if(!INQ.admin) return "";
+  const st=INQ.stats?`<div class="adstat">${INQ.stats.slice().reverse().map(x=>`<span><b>${x.n}</b><small>${+x.d.slice(5,7)}/${+x.d.slice(8)}</small></span>`).join("")}</div>`:`<p class="inqnote">利用者数を数えています…</p>`;
+  const li=INQ.list.map(x=>`<button type="button" class="adrow${x.unreadAdmin?" new":""}" data-adopen="${esc(x.id)}"><span>${x.unreadAdmin?"● ":""}問い合わせ ${esc(x.id.slice(0,6))}</span><small>${fmtAt(x.last)}・${x.lastFrom==="admin"?"返信済み":"未返信"}</small></button>`).join("")||`<p class="inqnote">問い合わせはまだありません</p>`;
+  return `<section class="adm"><h3>運営の画面</h3><p class="inqnote">1日に開いた人の数（端末の数・直近7日）</p>${st}<h4>問い合わせ${INQ.adminNew?`（新着 ${INQ.adminNew}）`:""}</h4>${li}</section>`; }
+async function adminOpen(id){ const {F,db}=window.__fb; const s=await F.getDocs(F.query(F.collection(db,"inquiries",id,"msgs"),F.orderBy("at"))); const ms=s.docs.map(d=>d.data());
+  F.setDoc(F.doc(db,"inquiries",id),{unreadAdmin:false},{merge:true}).catch(()=>{});
+  const sh=document.getElementById("sheet"); sh.innerHTML=`<div class="grab"></div><h3>問い合わせ ${esc(id.slice(0,6))}</h3><div class="bubs">${ms.map(m=>`<div class="bub ${m.from==="admin"?"me":"them"}"><div class="bt">${esc(m.text).replace(/\n/g,"<br>")}</div><small>${m.from==="admin"?"運営":"利用者"}・${fmtAt(m.at)}</small></div>`).join("")}</div>
+  <div class="inqform"><textarea id="adtext" rows="3" maxlength="2000" aria-label="返信"></textarea><button type="button" class="inqsend" data-adsend="${esc(id)}">返信する</button></div>`;
+  sh.style.display="block"; document.getElementById("bg").style.display="block"; sh.scrollTop=sh.scrollHeight; }
+async function adminSend(id,text){ const {F,db}=window.__fb; await F.addDoc(F.collection(db,"inquiries",id,"msgs"),{from:"admin",text,at:F.serverTimestamp()});
+  await F.setDoc(F.doc(db,"inquiries",id),{last:F.serverTimestamp(),lastFrom:"admin",unreadUser:true,unreadAdmin:false},{merge:true}); }
+// 運営コード：アドレスの最後に #unei を付けて開くと入れる画面が出る（1回だけ）
+async function adminClaim(){ const code=(prompt("運営コードを入れてください")||"").trim(); if(!code) return; const fb=await fbReady(); if(!fb) return toast("つながりませんでした");
+  try{ await fb.F.setDoc(fb.F.doc(fb.db,"admins",fb.uid),{code,at:fb.F.serverTimestamp()}); INQ.admin=true; adminListen(); toast("この端末を運営にしました"); history.replaceState(null,"",location.pathname); document.querySelector('#nav [data-tab="settings"]').click(); }
+  catch(e){ toast("コードがちがいます"); } }
+const _renderSettingsInq=renderSettings;
+renderSettings=function(){ _renderSettingsInq(); const el=document.getElementById("settings"); if(!el) return;
+  const keep=document.getElementById("inqtext"); const draft=keep?keep.value:"";
+  el.insertAdjacentHTML("afterbegin",adminHtml()); el.insertAdjacentHTML("beforeend",installHtml()+inqHtml());
+  if(draft){ const t=document.getElementById("inqtext"); t&&(t.value=draft); }
+  if(INQ.msgs.length||!INQ.unsub) inqListen(); if(INQ.unreadUser) inqRead(); };
+document.addEventListener("click",async ev=>{ const t=ev.target; if(!t.closest) return; let b;
+  if(b=t.closest("[data-inqsend]")){ const ta=document.getElementById("inqtext"); const v=(ta.value||"").trim(); if(!v) return toast("送る内容を書いてください"); if(INQ.sending) return;
+    INQ.sending=true; b.disabled=true; b.textContent="送っています…";
+    try{ await inqSend(v); ta.value=""; toast("送りました。返事はここに届きます"); inqListen(); }catch(e){ toast("送れませんでした。電波のよいところで、もう一度ためしてください"); }
+    INQ.sending=false; b.disabled=false; b.textContent="送る"; return; }
+  if(b=t.closest("[data-adopen]")){ adminOpen(b.dataset.adopen); return; }
+  if(b=t.closest("[data-adsend]")){ const ta=document.getElementById("adtext"); const v=(ta.value||"").trim(); if(!v) return; b.disabled=true;
+    try{ await adminSend(b.dataset.adsend,v); toast("返信しました"); adminOpen(b.dataset.adsend); }catch(e){ toast("返信できませんでした"); b.disabled=false; } return; }
+  if(b=t.closest("[data-install]")){ installShow(true); return; }
+});
+// 利用者数：1日1回、この端末が開いたことだけを記録する（名前などは送らない）
+(async()=>{ try{ if(!FB_CONFIG||LS.getItem("stat_day")===TODAY) { if(LS.getItem("inq")) inqListen(); return; }
+  setTimeout(async()=>{ const fb=await fbReady(); if(!fb) return; await fb.F.setDoc(fb.F.doc(fb.db,"stats",TODAY,"u",fb.uid),{at:fb.F.serverTimestamp()}); LS.setItem("stat_day",TODAY); if(LS.getItem("inq")) inqListen(); else { try{ const a=await fb.F.getDoc(fb.F.doc(fb.db,"admins",fb.uid)); if(a.exists()) inqListen(); }catch(e){} } },1500);
+}catch(e){} })();
+if(location.hash==="#unei") setTimeout(adminClaim,800);
+// 電波がなくても、前に開いた予定を見られるようにする
+if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+// ホーム画面に追加の案内（iPhoneのSafariで、まだ追加していない人に1回だけ）
+const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent), STANDALONE=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+let INSTALL_EV=null; addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); INSTALL_EV=e; if(tab==="settings") renderSettings(); });
+function installHtml(){ if(STANDALONE) return ""; if(!IS_IOS&&!INSTALL_EV) return "";
+  return `<section class="inst"><h3>ホーム画面に追加</h3><p class="inqnote">アプリのようにすぐ開けて、電波が弱いところでも前に見た予定を見られます。</p><button type="button" class="instbtn" data-install="1">追加のしかた</button></section>`; }
+function installShow(force){ if(STANDALONE) return; if(!force){ try{ if(LS.getItem("inst_seen")) return; LS.setItem("inst_seen","1"); }catch(e){ return; } }
+  if(!IS_IOS&&INSTALL_EV){ INSTALL_EV.prompt(); return; } if(!IS_IOS) return;
+  const sh=document.getElementById("sheet"); sh.innerHTML=`<div class="grab"></div><h3>ホーム画面に追加すると便利です</h3>
+  <ol class="inststeps"><li>画面の下（または上）の <b>共有ボタン</b>（四角から矢印が出ているマーク）を押す</li><li>出てきた一覧を下にずらして <b>「ホーム画面に追加」</b> を押す</li><li>右上の <b>「追加」</b> を押す</li></ol>
+  <p class="inqnote">Safariで開いているときにできます。追加したら、ホーム画面のアイコンから開いてください。</p><button type="button" class="instbtn" onclick="closeSheet()">わかった</button>`;
+  sh.style.display="block"; document.getElementById("bg").style.display="block"; }
+// 最初の案内や他の画面が開いているときは待って、閉じてから出す（1分まで）
+if(IS_IOS&&!STANDALONE){ let n=0; const iv=setInterval(()=>{ n++; const busy=[...document.querySelectorAll("#sheet,#bg,.pop,.modal,[role=dialog]")].some(x=>x.offsetParent||getComputedStyle(x).display==="block");
+  if(!busy){ clearInterval(iv); installShow(false); } else if(n>20) clearInterval(iv); },3000); }
