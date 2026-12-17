@@ -560,6 +560,13 @@ nav button[data-tab="my"]{color:#a19bb2}nav button[data-tab="my"].on{color:var(-
 .adrow{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-top:1px solid #f3e3eb;background:none;padding:10px 2px;font:inherit}.adrow small{color:var(--sub);font-size:12px;flex:none}.adrow.new span{font-weight:800;color:#e5363d}
 .inststeps{margin:4px 0 10px;padding-left:20px;font-size:14px;line-height:1.7}
 nav button.hasdot{position:relative}nav button.hasdot::after{content:"";position:absolute;top:6px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:#e5363d;box-shadow:0 0 0 2px #fff}
+
+/* 12/17 開いているタブがピンクで目立つ（ホームだけ固定でピンクだったのをやめる） */
+nav button svg{width:22px;height:22px;padding:7px;border-radius:50%;box-sizing:content-box;border:3px solid transparent;transition:transform .2s,background .2s,box-shadow .2s,margin .2s}
+nav button[data-tab="my"] svg{width:22px;height:22px;padding:7px;margin-top:0;background:none;color:inherit;box-shadow:none;border:3px solid transparent}
+nav button.on svg,nav button[data-tab="my"].on svg{margin-top:-24px;padding:11px;width:24px;height:24px;background:linear-gradient(135deg,#ff4fa3,#ff7ab8);color:#fff;box-shadow:0 6px 16px rgba(255,79,163,.4);border-color:#fff;filter:none}
+nav button.on{color:var(--a2);font-weight:900}
+@media (prefers-reduced-motion:reduce){nav button svg{transition:none}}
 </style>
 </head>
 <body>
