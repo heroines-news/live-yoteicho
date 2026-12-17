@@ -1730,3 +1730,5 @@ function installShow(force){ if(STANDALONE) return; if(!force){ try{ if(LS.getIt
 // 最初の案内や他の画面が開いているときは待って、閉じてから出す（1分まで）
 if(IS_IOS&&!STANDALONE){ let n=0; const iv=setInterval(()=>{ n++; const busy=[...document.querySelectorAll("#sheet,#bg,.pop,.modal,[role=dialog]")].some(x=>x.offsetParent||getComputedStyle(x).display==="block");
   if(!busy){ clearInterval(iv); installShow(false); } else if(n>20) clearInterval(iv); },3000); }
+// ホーム画面に追加したアプリはアドレスを打てないので、マイページの見出しを7回続けて押しても運営コードの画面を出せるようにする
+{ let n=0,t=0; document.addEventListener("click",ev=>{ if(!ev.target.closest||!ev.target.closest("#settings h2.mp")) return; const now=Date.now(); n=(now-t<1500)?n+1:1; t=now; if(n>=7){ n=0; if(!INQ.admin) adminClaim(); else toast("この端末は運営になっています"); } }); }
