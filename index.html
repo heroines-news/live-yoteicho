@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.json">
+
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover">
 <title>ライブ予定帳</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -77,7 +78,7 @@ main{padding:4px 12px 20px}
 .cell.sel{background:var(--chip);outline:2px solid var(--a2)}
 .num{font-size:calc(12px * var(--z,1));font-weight:800;padding-left:3px}
 .cell.today .num{color:#fff;background:var(--a1);border-radius:999px;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;padding:0}
-.lab{display:block;max-width:100%;font-size:calc(9px * var(--z,1));font-weight:800;color:#fff;border-radius:4px;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:clip;line-height:1.35}
+.lab{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:100%;font-size:min(calc(9px * var(--z,1)),2.6vw);font-weight:800;color:#fff;border-radius:4px;white-space:normal;word-break:break-all;overflow:hidden;letter-spacing:-.06em;line-height:1.25;padding:1px 2px}
 .more{font-size:calc(9px * var(--z,1));font-weight:800;color:var(--sub);padding-left:3px}
 .legend{display:flex;flex-wrap:wrap;gap:4px;padding:8px 6px 2px}
 .legend span{font-size:10px;font-weight:700;color:#fff;border-radius:4px;padding:2px 5px}
@@ -185,13 +186,13 @@ main{padding:2px 14px 24px}
 .evm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px;color:var(--sub);margin-top:5px;font-weight:600}
 .evm span{display:inline-flex;align-items:center;gap:4px}.evm svg{width:13px;height:13px;color:#a39db3}
 .tt{padding:4px 8px 8px}
-.ttr{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px 6px;border-radius:10px;text-align:left;color:var(--ink)}
+.ttr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;width:100%;border:0;background:none;padding:8px 6px;border-radius:10px;text-align:left;color:var(--ink)}
 .ttr+.ttr,.tt details .ttr{border-top:1px dashed var(--line)}
 .ttr:active{background:var(--chip)}
 .ttr .tm2{width:86px;flex:none;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
 .ttr .tm2 small{font-weight:600;color:var(--sub)}
-.ttr .gp{flex:0 1 auto}
-.ttr .mks{margin-left:auto;display:flex;gap:4px;flex:none}
+.ttr .gp{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ttr .mks{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;flex:none;max-width:100%}
 .ttr.done{opacity:.45}
 .ttr.mine{background:#f0fbf4}
 .tt summary{list-style:none;cursor:pointer;font-size:12.5px;font-weight:800;color:var(--a2);padding:9px 6px 4px;text-align:center}
@@ -498,6 +499,51 @@ html,body{touch-action:manipulation}button,a,.ev,.ttr,.cell,.sd{touch-action:man
 .slr .sd{flex:none;width:44px;text-align:center;font-weight:800;font-size:14px;line-height:1.2}.slr .sd small{display:block;font-size:10.5px;color:var(--sub)}
 .slr .si{flex:1;min-width:0;display:flex;flex-direction:column}.slr .si b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.slr .si small{font-size:11.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slr .sc{flex:none;font-size:14px}.slr .ar{flex:none;color:var(--sub)}
+
+/* 12/16 グループのページ・記念日・きろくボタン */
+.gphead{background:var(--gc);color:#fff;margin:-18px -18px 0;padding:6px 18px 14px;border-radius:20px 20px 0 0}
+.gphead .grab{background:rgba(255,255,255,.6)}.gphead h2{color:#fff;margin:6px 0 10px;font-size:22px}
+.gpbtns{display:flex;gap:8px}.gpbtns .pill{border:1.5px solid rgba(255,255,255,.85);background:rgba(255,255,255,.15);color:#fff;font:inherit;font-weight:800;font-size:13px;padding:7px 14px;border-radius:999px}
+.gpbtns .pill.on{background:#fff;color:var(--gc)}
+.gptabs{display:flex;gap:6px;margin:12px 0 8px;position:sticky;top:-16px;background:#fff;padding:6px 0;z-index:2}
+.gptabs button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 0;font:inherit;font-size:13px;font-weight:800;color:var(--sub)}
+.gptabs button.on{border-color:var(--gc);background:var(--gc);color:#fff}
+.gpsec{margin:10px 0 16px}.gpsec h3{font-size:12px;color:var(--sub);margin:0 0 8px;letter-spacing:.04em}
+.gpmem{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.gpm{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;padding:7px 9px;border:1px solid var(--line);border-radius:12px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gpm i{flex:none;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.08)}.gpm small{color:var(--sub);font-weight:600;font-size:11px;margin-left:auto}
+.gplink{display:inline-block;padding:8px 12px;border-radius:10px;background:#f3f4f6;color:#111;font-weight:800;font-size:13px;text-decoration:none}
+.gpann{display:flex;flex-direction:column;gap:6px;font-size:13px}.gpann input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:10px;max-width:200px}.gpann b{font-size:18px;color:var(--a2)}
+.gplink2{border:0;background:none;padding:0;font:inherit;font-weight:800;font-size:13px}
+.maplink{font-size:12px;font-weight:700;color:var(--a2);white-space:nowrap}
+.tbr{flex:none;width:20px;text-align:center;font-weight:800;color:var(--sub)}.gdot{flex:none;width:10px;height:10px;border-radius:50%}
+.annbox{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
+.annr{text-align:left;border:0;background:linear-gradient(90deg,#fff1f8,#fff);border:1px solid #ffd6ea;border-radius:12px;padding:10px 12px;font:inherit;font-size:13.5px;font-weight:700;color:#7a1f4f}
+nav button[data-tab="my"]{position:relative;color:#fff}
+nav button[data-tab="my"] svg{width:26px;height:26px;padding:12px;margin-top:-26px;border-radius:50%;background:linear-gradient(135deg,#ff4fa3,#ff7ab8);color:#fff;box-shadow:0 6px 16px rgba(255,79,163,.4);border:3px solid #fff;box-sizing:content-box}
+nav button[data-tab="my"]{color:#a19bb2}nav button[data-tab="my"].on{color:var(--a2)}
+
+.gptitle{display:flex;align-items:center;justify-content:space-between;gap:10px}.gptitle h2{margin:6px 0!important}
+.gptitle .pill{flex:none;border:1.5px solid rgba(255,255,255,.85);background:rgba(255,255,255,.15);color:#fff;font:inherit;font-weight:800;font-size:13px;padding:7px 14px;border-radius:999px}
+.gpphoto{position:relative;margin:0 -18px 26px;aspect-ratio:3/1;background:#f3f4f6}
+.gpban{width:100%;height:100%;object-fit:cover;display:block}
+.gpicon{position:absolute;left:18px;bottom:-22px;width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:#fff;object-fit:cover;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.gpphoto:not(:has(.gpban)){aspect-ratio:auto;height:30px;background:none}
+
+.alertbar{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;margin:12px 0 6px;padding:14px 14px;min-height:68px;border-radius:16px;font:inherit;color:#fff;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 6px 16px rgba(255,50,153,.28)}
+.alertbar.hot{background:linear-gradient(135deg,#ff4d6d,#e5363d);box-shadow:0 6px 16px rgba(229,54,61,.32)}
+.alertbar .abi{flex:none;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:20px;position:relative}
+.alertbar.hot .abi::after{content:"";position:absolute;right:1px;top:1px;width:10px;height:10px;border-radius:50%;background:#fff200;box-shadow:0 0 0 2px #e5363d;animation:abp 1.6s infinite}
+@keyframes abp{0%,100%{opacity:1}50%{opacity:.35}}
+.alertbar .abt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.alertbar .abl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;line-height:1.25}
+.alertbar b{font-size:16px;font-weight:800;white-space:nowrap}
+.alertbar em{font-style:normal;font-size:12px;font-weight:800;color:#e5363d;background:#fff;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.alertbar small{font-size:12.5px;color:rgba(255,255,255,.92);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.3}
+.alertbar .ar{flex:none;font-size:22px;color:#fff;opacity:.9}
+.imps-all{margin-top:4px}
+.gpl{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(0,0,0,.25);text-underline-offset:3px}
+.gp.gpl{text-decoration:none}
 </style>
 </head>
 <body>
@@ -517,7 +563,7 @@ html,body{touch-action:manipulation}button,a,.ev,.ttr,.cell,.sd{touch-action:man
 
 <div class="sheetbg" id="bg"></div>
 <div id="phview" role="dialog" aria-label="写真"></div><div class="sheet" id="sheet"></div>
-<nav id="nav"><button type="button" data-tab="my" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</button><button type="button" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>さがす</button><button type="button" data-tab="rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>きろく</button><button type="button" data-tab="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5M15 14.5c2.8 0 5 1.6 6 4.5"/></svg>ともだち</button><button type="button" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>マイページ</button>
+<nav id="nav"><button type="button" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>さがす</button><button type="button" data-tab="rec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>きろく</button><button type="button" data-tab="my" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</button><button type="button" data-tab="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5M15 14.5c2.8 0 5 1.6 6 4.5"/></svg>ともだち</button><button type="button" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>マイページ</button>
 </nav>
 <div class="toast" id="toast"></div>
 <div class="popbg" id="popbg"></div>

@@ -6,7 +6,7 @@ const DATA = window.__DATA__;
 const TODAY = (()=>{ try{ return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()); }
   catch(e){ const d=new Date(Date.now()+9*3600e3); return d.toISOString().slice(0,10); } })();
 const WD = ["日","月","火","水","木","金","土"];
-const SHORT = {"のんふぃく！":"のんふぃく","アキシブproject":"アキシブ","ヒロインズ研究生大阪":"研究生大阪","ヒロインズ研究生":"研究生","Pastel Closet":"パスクロ","夜光性アミューズ":"よるあみ","ナナコロビヤオキ":"ナナコロ","テンシンランマン":"テンラン","パラレルサイダー":"パラサイ","ポンコツコンポ":"ポンコツ","なう♡すとれーじ":"なうすと","ZUTTOMOTTO":"ずっとも","ハルカエコー":"ハルカ","ラストシーン":"ラスシ","ドレスコード":"ドレコ","GILTY×GILTY":"ギルギル","AdamLilith":"アダムス","CAL&RES":"コーレス","パラディーク":"パラディ","ウメコマチ":"ウメコ","フルコース":"フルコ","HEROINES":"全体"};
+const SHORT = {"のんふぃく！":"のんふぃく","アキシブproject":"アキシブ","ヒロインズ研究生大阪":"研究生大阪","ヒロインズ研究生":"研究生","Pastel Closet":"パスクロ","夜光性アミューズ":"よるあみ","ナナコロビヤオキ":"ナナコロ","テンシンランマン":"テンラン","パラレルサイダー":"パラサイ","ポンコツコンポ":"ポンコツ","なう♡すとれーじ":"なうすと","ZUTTOMOTTO":"ずっとも","ハルカエコー":"ハルカ","ラストシーン":"ラスシ","ドレスコード":"ドレコ","GILTY×GILTY":"ギルギル","AdamLilith":"アダムス","CAL&RES":"コーレス","パラディーク":"パラディ","ウメコマチ":"ウメコ","フルコース":"フルコ","HEROINES":"主催"};
 const short = g => SHORT[g] || g;
 const PALETTE = ["#ff2aa0","#9b3cf0","#ff8a00","#0096c7","#1a9e5c","#e8436b","#4f5bd5","#c2410c","#0e8f8a","#b43fd1","#d4a000","#6b7280"];
 const COLORS = {}; DATA.groups.forEach((g,i)=>COLORS[g]=PALETTE[i%PALETTE.length]);
@@ -60,7 +60,7 @@ function monthCal(y,m,nav,evsIn,kind){
   for(let i=0;i<start;i++) cells+=`<div class="cell blank"></div>`;
   for(let d=1; d<=days; d++){
     const ds=fmt(y,m,d); const list=by[ds]||[];
-    const labs=list.slice(0,3).map(e=>`<span class="lab ${e.u?'u':''}" style="background:${color(e.g)}">${going.has(key(e))?"✓":""}${esc(short(e.g))}</span>`).join("");
+    const labs=list.slice(0,3).map(e=>`<span class="lab ${e.u?'u':''}" style="background:${color(e.g)}">${going.has(key(e))&&!go?"✓":""}${esc(short(e.g))}</span>`).join("");
     const more=list.length>3?`<span class="more">+${list.length-3}</span>`:"";
     cells+=`<button type="button" class="cell ${ds===TODAY?'today':''} ${ds<TODAY?'past':''} ${ds===selD?'sel':''}" ${go?'data-gd':'data-d'}="${ds}"><span class="num">${d}</span>${labs}${more}</button>`;
   }
@@ -457,6 +457,11 @@ function clusters(evs){
     let c=out.find(c=>vk&&c.vks.has(vk)) || out.find(c=>tk.length>=4&&c.tks.has(tk)&&(!vk||!c.vks.size));
     if(!c){ c={vks:new Set(),tks:new Set(),evs:[]}; out.push(c); }
     c.evs.push(e); if(tk) c.tks.add(tk); if(vk) c.vks.add(vk); }
+  // 会場が書かれていない告知（「七転八騒」だけなど）は、同じ日に名前を含むイベントがあればそちらにまとめる（2026-12-16）
+  for(let i=out.length-1;i>=0;i--){ const c=out[i]; if(c.vks.size) continue;
+    const t=[...c.tks].find(t=>t.length>=4); if(!t) continue;
+    const to=out.find(o=>o!==c&&[...o.tks].some(x=>x!==t&&x.includes(t))); if(!to) continue;
+    c.evs.forEach(e=>to.evs.push(e)); c.tks.forEach(x=>to.tks.add(x)); out.splice(i,1); }
   const st=e=>toMin(span(e)[0])??9999;
   out.forEach(c=>c.evs.sort((a,b)=>st(a)-st(b)));
   return out.sort((a,b)=>st(a.evs[0])-st(b.evs[0]));
@@ -464,7 +469,7 @@ function clusters(evs){
 function clusterTitle(c){ const cnt={}; c.evs.forEach(e=>{ const t=cleanTitle(e.t); cnt[t]=(cnt[t]||0)+1; });
   return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a.length-b.length)[0]; }
 function marks(e){ return `${e.u?'<span class="tent">未確定</span>':''}${going.has(key(e))?'<span class="mk go">✓ 行く</span>':''}${watch.has(key(e))?'<span class="mk wt">★ 注目</span>':''}${e.k.length?'<span class="mk tk">🎫 申込</span>':''}`; }
-const gpill=g=>`<span class="gp" style="--c:${color(g)}">${esc(g)}</span>`;
+const gpill=g=>g==="HEROINES"?`<span class="gp org" style="--c:${color(g)}">HEROINES主催</span>`:`<span class="gp" style="--c:${color(g)}">${esc(g)}</span>`;
 function evCard(e){
   const [s,en]=span(e), st=state(e);
   return `<button type="button" class="ev tk ${st} ${going.has(key(e))?'go':''}" data-i="${DATA.events.indexOf(e)}">
@@ -543,7 +548,7 @@ function monthCal(y,m,nav,evsIn,kind){
   for(let d=1; d<=days; d++){
     const ds=fmt(y,m,d); const list=by[ds]||[]; const w=dow(ds);
     let inner;
-    if(names){ inner=list.slice(0,3).map(e=>`<span class="lab ${e.u?'u':''}" style="background:${color(e.g)}">${oshi.has(e.g)?"♥":""}${going.has(key(e))?"✓":""}${esc(short(e.g))}</span>`).join("")+(list.length>3?`<span class="more">+${list.length-3}</span>`:""); }
+    if(names){ inner=list.slice(0,3).map(e=>`<span class="lab ${e.u?'u':''}" style="background:${color(e.g)}">${oshi.has(e.g)?"♥":""}${going.has(key(e))&&!go?"✓":""}${esc(short(e.g))}</span>`).join("")+(list.length>3?`<span class="more">+${list.length-3}</span>`:""); }
     else { inner=list.length?`<span class="dots">${list.slice(0,6).map(e=>`<i style="background:${color(e.g)}"></i>`).join("")}</span><span class="cnum">${list.length}組</span>`:""; }
     cells+=`<button type="button" class="cell ${names?'':'dotmode'} ${ds===TODAY?'today':''} ${ds<TODAY?'past':''} ${ds===selD?'sel':''} ${w===0?'sun':w===6?'sat':''}" ${go?'data-gd':'data-d'}="${ds}"><span class="num">${d}</span>${inner}</button>`;
   }
@@ -1073,7 +1078,7 @@ function renderRec(){
   const el=document.getElementById("rec"); if(!el) return; syncGone(); recFree();
   const all=recItems(), items=(recG?all.filter(x=>x.g===recG):all).filter(x=>!recMem||(x.g===recMem.g&&x.ck[recMem.n]>0));
   const went=all.filter(x=>x.d<=TODAY).length, ch=all.reduce((a,x)=>a+x.c,0), ph=all.reduce((a,x)=>a+x.p,0), mm=all.filter(x=>x.m).length;
-  const groups=[...new Set(all.map(x=>x.g))];
+  const groups=[...new Set(all.map(x=>x.g))].filter(g=>g!=="HEROINES");
   let h=`<div class="rstats"><div><b>${went}</b><span>行ったライブ</span></div><div><b>${ch}</b><span>チェキ</span></div><div><b>${ph}</b><span>写真</span></div><div><b>${mm}</b><span>メモ</span></div></div>
    <div class="rseg">${[["live","ライブ"],["cheki","チェキ"],["photo","写真"],["memo","メモ"]].map(([v,n])=>`<button type="button" data-rv="${v}" class="${recView===v?"on":""}">${n}</button>`).join("")}</div>`;
   if(groups.length>1) h+=`<div class="rgs"><button type="button" class="chip ${recG?"":"on"}" data-rg="">すべて</button>${groups.map(g=>`<button type="button" class="chip ${recG===g?"on":""}" data-rg="${esc(g)}">${esc(g)}</button>`).join("")}</div>`;
@@ -1149,6 +1154,28 @@ document.addEventListener("input", ev=>{ if(ev.target.id!=="rq"||ev.isComposing)
   v.addEventListener("touchend",end); v.addEventListener("touchcancel",end); })();
 
 migrateKeys();
+// HEROINESは事務所の名前で、グループではない（2026-12-16 そうたさんの指摘）。
+// 事務所の公式アカウントの告知から作った行は、同じイベントに出るグループの行があれば、そちらにまとめて「出演グループ」には出さない。
+// 時間・開場開演・申込・画像・リンクは出演グループの行に引き継ぐ。行く・注目の印も、そのイベントの出演グループに付け直す（消さない）
+const ORG="HEROINES";
+(function foldOrg(){ const byD={}; DATA.events.forEach(e=>(byD[e.d]=byD[e.d]||[]).push(e)); const drop=new Set();
+  Object.values(byD).forEach(evs=>clusters(evs).forEach(c=>{ const org=c.evs.filter(e=>e.g===ORG), real=c.evs.filter(e=>e.g!==ORG); if(!org.length||!real.length) return;
+    org.forEach(o=>{ real.forEach(r=>{ if(!r.op&&o.op) r.op=o.op; if(!r.st&&o.st) r.st=o.st; if(!(r.im||[]).length&&(o.im||[]).length) r.im=o.im; if(!r.l&&o.l){ r.l=o.l; r.lk=o.lk; } });
+      const r0=real[0]; (o.k||[]).forEach(t=>{ if(!r0.k.some(x=>x.w===t.w&&x.u===t.u)) r0.k.push(t); });
+      [going,watch].forEach(set=>{ if(set.has(key(o))) real.forEach(r=>set.add(key(r))); });
+      drop.add(o); }); }));
+  if(!drop.size) return; for(let i=DATA.events.length-1;i>=0;i--) if(drop.has(DATA.events[i])) DATA.events.splice(i,1);
+  try{ LS.setItem("going",JSON.stringify([...going])); LS.setItem("watch",JSON.stringify([...watch])); }catch(e){} })();
+// 同じグループ・同じ日で、会場が書かれていない短い告知（「『七転八騒』@梅田クラブクアトロ」など）が、ほかの行と同じイベントなら1つにまとめる（2026-12-16）
+(function foldDup(){ const drop=new Set(); const byD={}; DATA.events.forEach(e=>(byD[e.d]=byD[e.d]||[]).push(e));
+  Object.values(byD).forEach(evs=>clusters(evs).forEach(c=>{ const byG={}; c.evs.forEach(e=>(byG[e.g]=byG[e.g]||[]).push(e));
+    Object.values(byG).forEach(L=>{ if(L.length<2) return; const main=L.find(e=>e.v)||L[0];
+      L.filter(e=>{ if(e===main||e.v) return false; const a=nk(cleanTitle(e.t)).replace(nk(main.v),""), b=nk(cleanTitle(main.t)); return a.length>=4&&(b.includes(a)||a.includes(b)); }).forEach(o=>{ if(!main.tm.length&&o.tm.length) main.tm=o.tm; if(!main.op&&o.op) main.op=o.op; if(!main.st&&o.st) main.st=o.st;
+        if(!(main.im||[]).length&&(o.im||[]).length) main.im=o.im; (o.k||[]).forEach(t=>{ if(!main.k.some(x=>x.w===t.w&&x.u===t.u)) main.k.push(t); });
+        [going,watch].forEach(set=>{ if(set.has(key(o))) set.add(key(main)); }); drop.add(o); }); }); }));
+  if(!drop.size) return; for(let i=DATA.events.length-1;i>=0;i--) if(drop.has(DATA.events[i])) DATA.events.splice(i,1);
+  try{ LS.setItem("going",JSON.stringify([...going])); LS.setItem("watch",JSON.stringify([...watch])); }catch(e){} })();
+// 出演グループが未発表で、事務所の告知だけがあるイベントは「HEROINES主催」と出す（グループのページは開かない）
 render();
 setTimeout(()=>showPop(false),400);
 
@@ -1549,3 +1576,70 @@ SPEC_STEPS.push({v:1,name:"行ったライブをイベント単位で数える",
 SPEC_STEPS.push({v:2,name:"行く・注目をイベントごとにまとめる",run(){ [going,watch].forEach(set=>{ [...set].forEach(k=>{ const e=DATA.events.find(x=>key(x)===k); if(e) clusterKeys(e).forEach(k2=>set.add(k2)); }); }); }});
 runSpec();
 if(typeof migrateKeys==="function"){ const _mkS=migrateKeys; migrateKeys=function(){ _mkS(); runSpec(true); }; }
+
+/* ===== 12/16 アイドルナビを参考に：グループのページ・会場の地図・共有・ホームを真ん中に ===== */
+const daysBetween=(a,b)=>Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5);
+const mapUrl=v=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(v);
+const appUrl=h=>location.origin+location.pathname+"#"+h;
+async function shareIt(title,text,url){ try{ if(navigator.share){ await navigator.share({title,text,url}); return; } }catch(e){ return; }
+  try{ await navigator.clipboard.writeText(`${text}\n${url}`); toast("リンクをコピーしました"); }catch(e){ toast("共有できませんでした"); } }
+let gpTab="base";
+function openGroup(g){ const sh=document.getElementById("sheet"); const info=(MEMB.groups||{})[g]||{}; const col=color(g);
+  const up=DATA.events.filter(e=>e.g===g&&e.d>=TODAY).sort((a,b)=>(a.d+(a.tm[0]||"99")).localeCompare(b.d+(b.tm[0]||"99")));
+  const photo=info.banner||info.icon?`<div class="gpphoto">${info.banner?`<img class="gpban" src="${esc(info.banner)}" alt="${esc(g)}の公式の画像" loading="lazy">`:""}${info.icon?`<img class="gpicon" src="${esc(info.icon)}" alt="" loading="lazy">`:""}</div>`:"";
+  const base=`<div class="gpsec"><h3>メンバー</h3>${membersOf(g).length?`<div class="gpmem">${membersOf(g).map(m=>`<span class="gpm"><i style="background:${memColor(g,m.n)}"></i>${esc(m.n)}<small>${esc(m.cn||"")}</small></span>`).join("")}</div>`:'<p class="note" style="text-align:left">メンバーの情報はまだありません</p>'}</div>
+    ${info.x?`<div class="gpsec"><h3>公式</h3><a class="gplink" href="https://x.com/${esc(info.x)}" target="_blank" rel="noopener">𝕏 @${esc(info.x)}</a></div>`:""}`;
+  const sched=up.length?up.slice(0,30).map(e=>`<button type="button" class="slr" data-gpe="${DATA.events.indexOf(e)}"><span class="sd">${md(e.d)}<small>${WD[dow(e.d)]}</small></span><span class="si"><b>${esc(cleanTitle(e.t))}</b><small>${e.tm[0]?esc(e.tm[0].replace("-","〜"))+"・":""}${esc(e.v||"会場未定")}</small></span><span class="ar">›</span></button>`).join(""):'<div class="empty small">今後の予定はまだありません</div>';
+  sh.innerHTML=`<div class="gphead" style="--gc:${col}"><div class="grab"></div><div class="gptitle"><h2>${esc(g)}</h2><button type="button" class="pill" data-gpshare="${esc(g)}">共有</button></div></div>
+   ${photo}
+   <div class="gptabs">${[["base","基本"],["sched",`予定 ${up.length}`]].map(([k,l])=>`<button type="button" class="${gpTab===k?'on':''}" data-gptab="${k}" style="--gc:${col}">${l}</button>`).join("")}</div>
+   <div class="gpbody">${gpTab==="base"?base:sched}</div>`;
+  sh.style.display="block"; sh.scrollTop=0; document.getElementById("bg").style.display="block"; sh.dataset.gpcur=g; }
+document.addEventListener("click",ev=>{ const t=ev.target; if(!t.closest) return;
+  const gp=t.closest("[data-gp]"); if(gp){ ev.stopImmediatePropagation(); gpTab="base"; openGroup(gp.dataset.gp); return; }
+  const tb=t.closest("[data-gptab]"); if(tb){ ev.stopImmediatePropagation(); gpTab=tb.dataset.gptab; openGroup(document.getElementById("sheet").dataset.gpcur); return; }
+  const ge=t.closest("[data-gpe]"); if(ge){ ev.stopImmediatePropagation(); openSheet(DATA.events[+ge.dataset.gpe]); return; }
+  const gs=t.closest("[data-gpshare]"); if(gs){ ev.stopImmediatePropagation(); const g=gs.dataset.gpshare; shareIt(`${g}の予定`,`${g}のライブ予定（ライブ予定帳）`,appUrl("g="+encodeURIComponent(g))); return; }
+  const es=t.closest("[data-evshare]"); if(es){ ev.stopImmediatePropagation(); const e=DATA.events[+es.dataset.evshare]; shareIt(e.t,`${md(e.d)}(${WD[dow(e.d)]}) ${e.g}「${cleanTitle(e.t)}」${e.v?" @"+e.v:""}`,appUrl("e="+encodeURIComponent(key(e)))); return; }
+},true);
+// ライブ詳細：グループ名を押すとグループのページ／会場に地図・共有ボタン
+const _openSheetGP=openSheet;
+openSheet=function(e){ _openSheetGP(e); const sh=document.getElementById("sheet"); if(!sh) return; delete sh.dataset.gpcur;
+  const gEl=sh.querySelector(".g"); if(gEl&&!gEl.querySelector("button")){ gEl.innerHTML=`<button type="button" class="gplink2" data-gp="${esc(e.g)}" style="color:${color(e.g)}">${esc(e.g)} ›</button>`; }
+  sh.querySelectorAll(".row").forEach(r=>{ const s=r.children; if(s.length===2&&s[0].textContent.trim()==="会場"&&e.v&&!r.querySelector(".maplink")) s[1].insertAdjacentHTML("beforeend",` <a class="maplink" href="${mapUrl(e.v)}" target="_blank" rel="noopener">地図で開く</a>`); });
+  const btns=sh.querySelector(".btns"); if(btns&&!sh.querySelector("[data-evshare]")) btns.insertAdjacentHTML("beforeend",`<button type="button" class="btn sub" data-evshare="${DATA.events.indexOf(e)}">友だちに共有</button>`);
+};
+// 共有されたリンクから開いたとき
+window.addEventListener("load",()=>{ setTimeout(()=>{ const h=decodeURIComponent(location.hash.slice(1)); if(h.startsWith("g=")){ const g=h.slice(2); if(DATA.groups.includes(g)) openGroup(g); }
+  else if(h.startsWith("e=")){ const e=DATA.events.find(x=>key(x)===h.slice(2)); if(e) openSheet(e); } },600); });
+
+/* ===== 12/16夜 ホームは自分のカレンダーを最初に。お知らせは上の細い帯にまとめ、押すと全部見られる ===== */
+const _renderMyCal=renderMy;
+renderMy=function(){ _renderMyCal(); const my=document.getElementById("my"); if(!my) return;
+  const imps=my.querySelector(".imps"); let list="", n=0, hot=0, first="";
+  if(imps){ list=imps.innerHTML.replace(/<details>|<\/details>|<summary>[^<]*<\/summary>/g,""); const rows=imps.querySelectorAll(".imp"); n=rows.length; hot=imps.querySelectorAll(".due.hot").length;
+    const r0=rows[0]; first=r0?(r0.querySelector(".it b")||r0).textContent.trim():""; imps.remove(); }
+  window.__impList=list;
+  // 自分のカレンダー（行く予定）を一番上に、チケット（行く予定の一覧）はその下へ
+  const calH=[...my.querySelectorAll("h3")].find(h=>h.textContent.includes("行く予定のカレンダー"));
+  const tix=my.querySelector(".tix"), dl=my.querySelector(".daylist");
+  if(calH){ const parts=[calH]; let x=calH.nextElementSibling; while(x&&x!==dl){ parts.push(x); x=x.nextElementSibling; } if(dl) parts.push(dl);
+    const frag=document.createDocumentFragment(); parts.forEach(p=>frag.appendChild(p)); my.insertBefore(frag,my.firstChild);
+    if(tix&&dl) dl.after(tix); }
+  if(n) my.insertAdjacentHTML("afterbegin",`<button type="button" class="alertbar ${hot?"hot":""}" data-impall="1"><span class="abi">🔔</span><span class="abt"><span class="abl"><b>締切・お知らせ ${n}件</b>${hot?`<em>今日・明日まで ${hot}件</em>`:""}</span><small>${esc(first)}</small></span><span class="ar">›</span></button>`); };
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-impall]"); if(!b) return; ev.stopImmediatePropagation();
+  const sh=document.getElementById("sheet"); sh.innerHTML=`<div class="grab"></div><div class="imps imps-all">${window.__impList||""}</div>`; sh.style.display="block"; sh.scrollTop=0; document.getElementById("bg").style.display="block"; },true);
+
+/* ===== アプリに出るグループ名は、どこを押してもグループのページが開く ===== */
+const GNAMES=new Map(); DATA.groups.filter(g=>g!=="HEROINES").forEach(g=>{ GNAMES.set(g,g); const s=short(g); if(s&&s!==g&&!GNAMES.has(s)) GNAMES.set(s,g); });
+const GSKIP='[data-pg],[data-oshi],[data-ck],[data-rg],[data-f],[data-gp],.chip,nav,input,textarea,select,label,.gphead,.ckbox,.colpick,.protobar,h2';
+function linkGroups(root){ if(!root||root.nodeType!==1) return;
+  const els=root.matches&&root.matches("span,small,b,div,em,strong,i,p,a")?[root,...root.querySelectorAll("span,small,b,div,em,strong,i,p")]:[...root.querySelectorAll("span,small,b,div,em,strong,i,p")];
+  els.forEach(el=>{ if(el.childElementCount||el.closest(GSKIP)) return; const t=el.textContent.trim(); if(!t) return;
+    if(GNAMES.has(t)){ el.dataset.gp=GNAMES.get(t); el.classList.add("gpl"); return; }
+    const parts=t.split("・"); if(parts.length>1&&parts.every(p=>GNAMES.has(p.trim()))) el.innerHTML=parts.map(p=>`<span class="gpl" data-gp="${esc(GNAMES.get(p.trim()))}">${esc(p.trim())}</span>`).join("・"); }); }
+new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1) linkGroups(n); })); }).observe(document.body,{childList:true,subtree:true});
+linkGroups(document.body);
+// 予定の行（押すとライブが開く）の中のグループ名を押したときも、グループのページを先に開く
+window.addEventListener("click",ev=>{ const t=ev.target; if(!t.closest) return; const gp=t.closest("[data-gp]"); if(!gp||gp.closest(GSKIP.replace("[data-gp],",""))) return;
+  ev.preventDefault(); ev.stopImmediatePropagation(); gpTab="base"; openGroup(gp.dataset.gp); },true);
