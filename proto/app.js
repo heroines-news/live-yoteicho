@@ -1010,7 +1010,7 @@ document.addEventListener("click", async ev=>{ const t=ev.target; if(!t.closest)
       done.catch(e=>{ console.warn(e); toast("作れませんでした。電波のよいところで、もう一度ためしてください"); }); }catch(e){ console.warn(e); toast("作れませんでした。電波のよいところで、もう一度ためしてください"); } return; }
   if(b=t.closest("button[data-shlink]")){ st(); const s=SH.spaces.find(x=>x.id===b.dataset.shlink); if(s) shInviteSheet(s); return; }
   if(b=t.closest("button[data-shshare]")){ st(); const s=SH.spaces.find(x=>x.id===b.dataset.shshare)||{id:b.dataset.shshare,invite:(SH.spaces.find(x=>x.id===b.dataset.shshare)||{}).invite};
-    const link=document.querySelector(".shlinkbox")?.textContent||shLink(s); try{ await navigator.share({title:"ライブ予定帳",text:"ライブ予定帳で、行くライブを共有しよう",url:link}); }catch(e){} return; }
+    const link=document.querySelector(".shlinkbox")?.textContent||shLink(s); try{ await navigator.share({title:"ヒロナビ",text:"ヒロナビで、行くライブを共有しよう",url:link}); }catch(e){} return; }
   if(b=t.closest("button[data-shcopy]")){ st(); const link=document.querySelector(".shlinkbox")?.textContent||""; try{ await navigator.clipboard.writeText(link); toast("コピーしました"); }catch(e){ toast("コピーできませんでした。リンクを長押ししてコピーしてください"); } return; }
   if(b=t.closest("button[data-shleave]")){ st(); if(!confirm("共有をやめますか？（相手のカレンダーから、あなたの予定が消えます）")) return;
     try{ await shBE.leave(b.dataset.shleave); delete shSt.pushed[b.dataset.shleave]; shSave(); toast("共有をやめました"); }catch(e){ toast("できませんでした。もう一度ためしてください"); } return; }
@@ -1598,7 +1598,7 @@ document.addEventListener("click",ev=>{ const t=ev.target; if(!t.closest) return
   const gp=t.closest("[data-gp]"); if(gp){ ev.stopImmediatePropagation(); gpTab="base"; openGroup(gp.dataset.gp); return; }
   const tb=t.closest("[data-gptab]"); if(tb){ ev.stopImmediatePropagation(); gpTab=tb.dataset.gptab; openGroup(document.getElementById("sheet").dataset.gpcur); return; }
   const ge=t.closest("[data-gpe]"); if(ge){ ev.stopImmediatePropagation(); openSheet(DATA.events[+ge.dataset.gpe]); return; }
-  const gs=t.closest("[data-gpshare]"); if(gs){ ev.stopImmediatePropagation(); const g=gs.dataset.gpshare; shareIt(`${g}の予定`,`${g}のライブ予定（ライブ予定帳）`,appUrl("g="+encodeURIComponent(g))); return; }
+  const gs=t.closest("[data-gpshare]"); if(gs){ ev.stopImmediatePropagation(); const g=gs.dataset.gpshare; shareIt(`${g}の予定`,`${g}のライブ予定（ヒロナビ）`,appUrl("g="+encodeURIComponent(g))); return; }
   const es=t.closest("[data-evshare]"); if(es){ ev.stopImmediatePropagation(); const e=DATA.events[+es.dataset.evshare]; shareIt(e.t,`${md(e.d)}(${WD[dow(e.d)]}) ${e.g}「${cleanTitle(e.t)}」${e.v?" @"+e.v:""}`,appUrl("e="+encodeURIComponent(key(e)))); return; }
 },true);
 // ライブ詳細：グループ名を押すとグループのページ／会場に地図・共有ボタン
