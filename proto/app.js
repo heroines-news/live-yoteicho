@@ -1640,7 +1640,9 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
 
 /* ===== アプリに出るグループ名は、どこを押してもグループのページが開く ===== */
 const GNAMES=new Map(); DATA.groups.filter(g=>g!=="HEROINES").forEach(g=>{ GNAMES.set(g,g); const s=short(g); if(s&&s!==g&&!GNAMES.has(s)) GNAMES.set(s,g); });
-const GSKIP='[data-pg],[data-oshi],[data-ck],[data-rg],[data-f],[data-gp],.chip,nav,input,textarea,select,label,.gphead,.ckbox,.colpick,.protobar,h2';
+// 意図せず触れて飛ばないように（2026-12-20）：カレンダー・日付の帯と、行やカードそのものを押すと別の画面が開くところでは、グループ名を押せる文字にしない。
+// グループのページへは、ライブの詳しい画面（出演グループ・この日の流れ・上のグループ名）から行く
+const GSKIP='[data-pg],[data-oshi],[data-ck],[data-rg],[data-f],[data-gp],.chip,nav,input,textarea,select,label,.gphead,.ckbox,.colpick,.protobar,h2,.month,.calwrap,.cell,.strip,.ev,.ttr,.evc,.visit,.tix,.imp,.imps,.alertbar,.slr,.daylist';
 function linkGroups(root){ if(!root||root.nodeType!==1) return;
   const els=root.matches&&root.matches("span,small,b,div,em,strong,i,p,a")?[root,...root.querySelectorAll("span,small,b,div,em,strong,i,p")]:[...root.querySelectorAll("span,small,b,div,em,strong,i,p")];
   els.forEach(el=>{ if(el.childElementCount||el.closest(GSKIP)) return; const t=el.textContent.trim(); if(!t) return;
