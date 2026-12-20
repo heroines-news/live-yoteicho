@@ -1162,7 +1162,7 @@ migrateKeys();
 const ORG="HEROINES";
 (function foldOrg(){ const byD={}; DATA.events.forEach(e=>(byD[e.d]=byD[e.d]||[]).push(e)); const drop=new Set();
   Object.values(byD).forEach(evs=>clusters(evs).forEach(c=>{ const org=c.evs.filter(e=>e.g===ORG), real=c.evs.filter(e=>e.g!==ORG); if(!org.length||!real.length) return;
-    org.forEach(o=>{ real.forEach(r=>{ if(!r.op&&o.op) r.op=o.op; if(!r.st&&o.st) r.st=o.st; if(!(r.im||[]).length&&(o.im||[]).length) r.im=o.im; if(!r.l&&o.l){ r.l=o.l; r.lk=o.lk; } });
+    org.forEach(o=>{ real.forEach(r=>{ if(!r.op&&o.op) r.op=o.op; if(!r.st&&o.st) r.st=o.st; if(!r.pr&&o.pr) r.pr=o.pr; if(!(r.im||[]).length&&(o.im||[]).length) r.im=o.im; if(!r.l&&o.l){ r.l=o.l; r.lk=o.lk; } });
       const r0=real[0]; (o.k||[]).forEach(t=>{ if(!r0.k.some(x=>x.w===t.w&&x.u===t.u)) r0.k.push(t); });
       [going,watch].forEach(set=>{ if(set.has(key(o))) real.forEach(r=>set.add(key(r))); });
       drop.add(o); }); }));
@@ -1293,9 +1293,9 @@ function openPlan(e){ planEv=e; planTab=(PLANS[planKey(e)]||{}).items?.length?"m
 
 /* ===== 開場・開演の時間（2026-12-13） ===== */
 const _openSheetDR=openSheet;
-openSheet=function(e){ _openSheetDR(e); const sh=document.getElementById("sheet"); const [o,st]=doorsOf(lineupOf(e).length?lineupOf(e):[e]);
-  if(!o&&!st) return; const rows=[...sh.querySelectorAll(".row")]; const tr=rows.find(r=>r.firstElementChild&&r.firstElementChild.textContent==="時間");
-  const h=(o?`<div class="row"><span>開場</span><span>${esc(o)}</span></div>`:"")+(st?`<div class="row"><span>開演</span><span>${esc(st)}</span></div>`:""); tr?tr.insertAdjacentHTML("afterend",h):sh.querySelector("h2")?.insertAdjacentHTML("afterend",h); };
+openSheet=function(e){ _openSheetDR(e); const sh=document.getElementById("sheet"); const L=lineupOf(e).length?lineupOf(e):[e]; const [o,st]=doorsOf(L); const pr=(L.find(x=>x.pr)||{}).pr||""; // 料金（2026-12-20）
+  if(!o&&!st&&!pr) return; const rows=[...sh.querySelectorAll(".row")]; const tr=rows.find(r=>r.firstElementChild&&r.firstElementChild.textContent==="時間");
+  const h=(o?`<div class="row"><span>開場</span><span>${esc(o)}</span></div>`:"")+(st?`<div class="row"><span>開演</span><span>${esc(st)}</span></div>`:"")+(pr?`<div class="row"><span>料金</span><span>${esc(pr)}</span></div>`:""); tr?tr.insertAdjacentHTML("afterend",h):sh.querySelector("h2")?.insertAdjacentHTML("afterend",h); };
 const _evCardDR=evCard;
 evCard=function(e){ const h=_evCardDR(e); const d=doorsText([e]); if(!d) return h;
   return h.replace(/(<div class="t">[\s\S]*?<\/div>)/,`$1<div class="drs1">${esc(d)}</div>`); };
