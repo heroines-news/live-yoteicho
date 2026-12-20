@@ -1706,9 +1706,19 @@ async function adminOpen(id){ const {F,db}=window.__fb; const s=await F.getDocs(
 async function adminSend(id,text){ const {F,db}=window.__fb; await F.addDoc(F.collection(db,"inquiries",id,"msgs"),{from:"admin",by:"sota",text,at:F.serverTimestamp()});
   await F.setDoc(F.doc(db,"inquiries",id),{last:F.serverTimestamp(),lastFrom:"admin",unreadUser:true,unreadAdmin:false},{merge:true}); }
 // 運営コード：アドレスの最後に #unei を付けて開くと入れる画面が出る（1回だけ）
-async function adminClaim(){ const code=(prompt("運営コードを入れてください")||"").trim(); if(!code) return; const fb=await fbReady(); if(!fb) return toast("つながりませんでした");
-  try{ await fb.F.setDoc(fb.F.doc(fb.db,"admins",fb.uid),{code,at:fb.F.serverTimestamp()}); INQ.admin=true; adminListen(); toast("この端末を運営にしました"); history.replaceState(null,"",location.pathname); document.querySelector('#nav [data-tab="settings"]').click(); }
-  catch(e){ toast("コードがちがいます"); } }
+async function adminClaim(){ // iPhoneのホーム画面のアプリでも確実に入れられるよう、prompt ではなくアプリの中の入力画面を使う（2026-12-21）
+  if(document.getElementById("unbox")) return;
+  const w=document.createElement("div"); w.id="unbox"; w.innerHTML=`<div class="unbg"></div><div class="unc" role="dialog" aria-label="運営として入る"><h3>運営として入る</h3><p>運営の合言葉を入れてください</p><input id="unin" type="text" inputmode="latin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="運営の合言葉"><div class="unb"><button type="button" data-un="no">やめる</button><button type="button" data-un="ok" class="on">入る</button></div><p class="unmsg" id="unmsg"></p></div>`;
+  document.body.appendChild(w); const inp=w.querySelector("#unin"); setTimeout(()=>inp.focus(),50);
+  const close=()=>w.remove(); const msg=t=>{ w.querySelector("#unmsg").textContent=t; };
+  const go=async()=>{ const code=inp.value.trim(); if(!code) return msg("入れてください"); msg("確かめています…");
+    const fb=await fbReady(); if(!fb) return msg("つながりませんでした。電波を確かめて、もう一度押してください");
+    try{ const ref=fb.F.doc(fb.db,"admins",fb.uid); const now=await fb.F.getDoc(ref).catch(()=>null);
+      if(!(now&&now.exists())) await fb.F.setDoc(ref,{code,at:fb.F.serverTimestamp()});
+      INQ.admin=true; adminListen(); close(); toast("この端末を運営にしました"); if(location.hash) history.replaceState(null,"",location.pathname); document.querySelector('#nav [data-tab="settings"]').click(); }
+    catch(e){ msg(e&&e.code==="permission-denied"?"合言葉がちがいます":"つながりませんでした。もう一度押してください"); } };
+  w.addEventListener("click",ev=>{ const b=ev.target.closest("[data-un]"); if(ev.target.classList.contains("unbg")||(b&&b.dataset.un==="no")) close(); else if(b) go(); });
+  inp.addEventListener("keydown",ev=>{ if(ev.key==="Enter") go(); }); }
 const _renderSettingsInq=renderSettings;
 renderSettings=function(){ _renderSettingsInq(); const el=document.getElementById("settings"); if(!el) return;
   const keep=document.getElementById("inqtext"); const draft=keep?keep.value:"";
@@ -1747,6 +1757,7 @@ function installShow(force){ if(STANDALONE) return; if(!force){ try{ if(LS.getIt
 if(IS_IOS&&!STANDALONE){ let n=0; const iv=setInterval(()=>{ n++; const busy=[...document.querySelectorAll("#sheet,#bg,.pop,.modal,[role=dialog]")].some(x=>x.offsetParent||getComputedStyle(x).display==="block");
   if(!busy){ clearInterval(iv); installShow(false); } else if(n>20) clearInterval(iv); },3000); }
 // ホーム画面に追加したアプリはアドレスを打てないので、マイページの見出しを7回続けて押しても運営コードの画面を出せるようにする
+// iPhoneでは、押せる見た目（cursor:pointer）でない文字を押しても click が届かないことがあるので、見出しに付けておく（CSS）
 { let n=0,t=0; document.addEventListener("click",ev=>{ if(!ev.target.closest||!ev.target.closest("#settings h2.mp")) return; const now=Date.now(); n=(now-t<1500)?n+1:1; t=now; if(n>=7){ n=0; if(!INQ.admin) adminClaim(); else toast("この端末は運営になっています"); } }); }
 
 /* ===== 12/20 人気アプリのよい点を取り入れる ===== */
