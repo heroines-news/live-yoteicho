@@ -1769,6 +1769,4 @@ window.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.close
     try{ navigator.vibrate&&navigator.vibrate(18); }catch(e){}
     setTimeout(()=>document.querySelector("body > .stamp")?.remove(),1500); },150); },true);
 
-// ③ Fantastical（上の帯を押すと今日にもどる）：さがすの上のロゴ・タイトルを押すと、今日に戻る
-document.addEventListener("click",ev=>{ if(!ev.target.closest||!ev.target.closest("header .brand")) return; if(tab!=="list") return;
-  dayView=TODAY; if(view!=="today") document.querySelector('#seg [data-v="today"]')?.click(); else renderMain(); window.scrollTo({top:0,behavior:"smooth"}); });
+// ③（上のロゴを押すと今日に戻る）は、そうたさんの判断で入れない（2026-12-20）

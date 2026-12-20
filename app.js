@@ -1011,7 +1011,7 @@ document.addEventListener("click", async ev=>{ const t=ev.target; if(!t.closest)
       done.catch(e=>{ console.warn(e); toast("作れませんでした。電波のよいところで、もう一度ためしてください"); }); }catch(e){ console.warn(e); toast("作れませんでした。電波のよいところで、もう一度ためしてください"); } return; }
   if(b=t.closest("button[data-shlink]")){ st(); const s=SH.spaces.find(x=>x.id===b.dataset.shlink); if(s) shInviteSheet(s); return; }
   if(b=t.closest("button[data-shshare]")){ st(); const s=SH.spaces.find(x=>x.id===b.dataset.shshare)||{id:b.dataset.shshare,invite:(SH.spaces.find(x=>x.id===b.dataset.shshare)||{}).invite};
-    const link=document.querySelector(".shlinkbox")?.textContent||shLink(s); try{ await navigator.share({title:"ライブ予定帳",text:"ライブ予定帳で、行くライブを共有しよう",url:link}); }catch(e){} return; }
+    const link=document.querySelector(".shlinkbox")?.textContent||shLink(s); try{ await navigator.share({title:"ヒロナビ",text:"ヒロナビで、行くライブを共有しよう",url:link}); }catch(e){} return; }
   if(b=t.closest("button[data-shcopy]")){ st(); const link=document.querySelector(".shlinkbox")?.textContent||""; try{ await navigator.clipboard.writeText(link); toast("コピーしました"); }catch(e){ toast("コピーできませんでした。リンクを長押ししてコピーしてください"); } return; }
   if(b=t.closest("button[data-shleave]")){ st(); if(!confirm("共有をやめますか？（相手のカレンダーから、あなたの予定が消えます）")) return;
     try{ await shBE.leave(b.dataset.shleave); delete shSt.pushed[b.dataset.shleave]; shSave(); toast("共有をやめました"); }catch(e){ toast("できませんでした。もう一度ためしてください"); } return; }
@@ -1599,7 +1599,7 @@ document.addEventListener("click",ev=>{ const t=ev.target; if(!t.closest) return
   const gp=t.closest("[data-gp]"); if(gp){ ev.stopImmediatePropagation(); gpTab="base"; openGroup(gp.dataset.gp); return; }
   const tb=t.closest("[data-gptab]"); if(tb){ ev.stopImmediatePropagation(); gpTab=tb.dataset.gptab; openGroup(document.getElementById("sheet").dataset.gpcur); return; }
   const ge=t.closest("[data-gpe]"); if(ge){ ev.stopImmediatePropagation(); openSheet(DATA.events[+ge.dataset.gpe]); return; }
-  const gs=t.closest("[data-gpshare]"); if(gs){ ev.stopImmediatePropagation(); const g=gs.dataset.gpshare; shareIt(`${g}の予定`,`${g}のライブ予定（ライブ予定帳）`,appUrl("g="+encodeURIComponent(g))); return; }
+  const gs=t.closest("[data-gpshare]"); if(gs){ ev.stopImmediatePropagation(); const g=gs.dataset.gpshare; shareIt(`${g}の予定`,`${g}のライブ予定（ヒロナビ）`,appUrl("g="+encodeURIComponent(g))); return; }
   const es=t.closest("[data-evshare]"); if(es){ ev.stopImmediatePropagation(); const e=DATA.events[+es.dataset.evshare]; shareIt(e.t,`${md(e.d)}(${WD[dow(e.d)]}) ${e.g}「${cleanTitle(e.t)}」${e.v?" @"+e.v:""}`,appUrl("e="+encodeURIComponent(key(e)))); return; }
 },true);
 // ライブ詳細：グループ名を押すとグループのページ／会場に地図・共有ボタン
@@ -1732,3 +1732,42 @@ if(IS_IOS&&!STANDALONE){ let n=0; const iv=setInterval(()=>{ n++; const busy=[..
   if(!busy){ clearInterval(iv); installShow(false); } else if(n>20) clearInterval(iv); },3000); }
 // ホーム画面に追加したアプリはアドレスを打てないので、マイページの見出しを7回続けて押しても運営コードの画面を出せるようにする
 { let n=0,t=0; document.addEventListener("click",ev=>{ if(!ev.target.closest||!ev.target.closest("#settings h2.mp")) return; const now=Date.now(); n=(now-t<1500)?n+1:1; t=now; if(n>=7){ n=0; if(!INQ.admin) adminClaim(); else toast("この端末は運営になっています"); } }); }
+
+/* ===== 12/20 人気アプリのよい点を取り入れる ===== */
+// ① Structured（1日の予定を1本の時間の線で見せる）：ライブの詳しい画面に「この日の流れ」を出す。今の時刻の線つき
+const toM=t=>{ const m=/^(\d{1,2}):(\d{2})/.exec(t||""); return m?(+m[1])*60+(+m[2]):null; };
+const nowM=()=>{ const j=new Date(Date.now()+9*3600e3); return j.getUTCHours()*60+j.getUTCMinutes(); };
+function dayFlow(e){
+  const evs=lineupOf(e); const seen=new Set(); const rows=[];
+  const [op,st]=doorsOf(evs);
+  if(op) rows.push({m:toM(op),t:op,label:"開場",kind:"door"});
+  if(st) rows.push({m:toM(st),t:st,label:"開演",kind:"door"});
+  evs.forEach(x=>{ if(seen.has(x.g)) return; seen.add(x.g); const [s,en]=span(x); const m=toM(s); if(m==null) return;
+    rows.push({m,t:s,en,label:x.g,kind:"g",me:x===e||x.g===e.g,c:color(x.g)}); });
+  const timed=rows.filter(r=>r.m!=null); if(timed.filter(r=>r.kind==="g").length<1||timed.length<2) return "";
+  timed.sort((a,b)=>a.m-b.m||(a.kind==="door"?-1:1));
+  const today=e.d===TODAY, n=nowM();
+  let marked=false;
+  const html=timed.map((r,i)=>{ const next=timed[i+1]; const end=r.en?toM(r.en):(next?next.m:r.m+30);
+    const past=today&&end<=n, cur=today&&!past&&r.m<=n;
+    let now=""; if(today&&!marked&&r.m>n){ now=`<div class="fl-now"><span>いま ${String(Math.floor(n/60)).padStart(2,"0")}:${String(n%60).padStart(2,"0")}</span></div>`; marked=true; }
+    const dur=r.kind==="g"&&r.en?Math.max(0,toM(r.en)-r.m):0;
+    return now+`<div class="fl-row ${r.kind}${r.me?" me":""}${past?" past":""}${cur?" cur":""}" style="--c:${r.c||"var(--a2)"};${dur?`--h:${Math.min(64,Math.max(30,dur*1.3))}px`:""}">
+      <span class="fl-t">${esc(r.t)}</span><span class="fl-dot"></span>
+      <span class="fl-b">${r.kind==="g"?`<span class="gpl" data-gp="${esc(r.label)}">${esc(r.label)}</span>${r.en?`<small>〜${esc(r.en)}</small>`:""}`:`<b>${esc(r.label)}</b>`}${cur?'<em>いまここ</em>':""}</span></div>`; }).join("");
+  return `<div class="flow"><div class="luh">🕒 この日の流れ <small>${today?"今の時刻の線つき":"出演の時間の順"}</small></div>${html}</div>`;
+}
+const _openSheetFL=openSheet;
+openSheet=function(e){ _openSheetFL(e); const sh=document.getElementById("sheet"); const h=dayFlow(e); if(!h) return;
+  const at=sh.querySelector(".lubox")||sh.querySelector(".oimbox")||sh.querySelector(".btns"); if(at) at.insertAdjacentHTML("beforebegin",h); else sh.insertAdjacentHTML("beforeend",h); };
+
+// ② CapWords（押したときの小さなよろこび）：「このライブに行く」を押すと、チケットにスタンプが押される
+window.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest('button[data-a="go"]'); if(!b) return; // 「行く」の処理より先に、押す前の状態を見る
+  const x=DATA.events[+b.dataset.i]; if(!x||going.has(key(x))) return; // 外すときは出さない
+  setTimeout(()=>{ if(![x,...lineupOf(x)].some(y=>going.has(key(y)))) return; // 本当に「行く」になったときだけ
+    document.querySelector("body > .stamp")?.remove();
+    document.body.insertAdjacentHTML("beforeend",`<div class="stamp" aria-hidden="true"><span>行く！</span><small>${md(x.d)}</small></div>`);
+    try{ navigator.vibrate&&navigator.vibrate(18); }catch(e){}
+    setTimeout(()=>document.querySelector("body > .stamp")?.remove(),1500); },150); },true);
+
+// ③（上のロゴを押すと今日に戻る）は、そうたさんの判断で入れない（2026-12-20）
