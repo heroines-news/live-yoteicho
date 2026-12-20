@@ -1687,11 +1687,17 @@ function inqHtml(){
 function adminListen(){ const {F,db}=window.__fb; F.onSnapshot(F.query(F.collection(db,"inquiries"),F.orderBy("last","desc")),s=>{ INQ.list=s.docs.map(d=>({id:d.id,...d.data()})); INQ.adminNew=INQ.list.filter(x=>x.unreadAdmin).length; inqDot(); if(tab==="settings") renderSettings(); },e=>console.warn("admin",e));
   adminStats(); }
 async function adminStats(){ const {F,db}=window.__fb; const days=[...Array(7)].map((_,i)=>{ const d=new Date(Date.now()+9*3600e3-i*864e5); return d.toISOString().slice(0,10); });
-  try{ const n=await Promise.all(days.map(d=>F.getCountFromServer(F.collection(db,"stats",d,"u")).then(r=>r.data().count).catch(()=>0))); INQ.stats=days.map((d,i)=>({d,n:n[i]})); if(tab==="settings") renderSettings(); }catch(e){} }
+  try{ const n=await Promise.all(days.map(d=>F.getCountFromServer(F.collection(db,"stats",d,"u")).then(r=>r.data().count).catch(()=>0)));
+    const ap=await Promise.all(days.map(d=>F.getCountFromServer(F.query(F.collection(db,"stats",d,"u"),F.where("app","==",true))).then(r=>r.data().count).catch(()=>0)));
+    INQ.stats=days.map((d,i)=>({d,n:n[i],a:ap[i]})); if(tab==="settings") renderSettings(); }catch(e){}
+  // ホーム画面に追加した端末の数（直近30日に一度でもアプリから開いた端末を、重ならないように数える）
+  try{ const d30=[...Array(30)].map((_,i)=>new Date(Date.now()+9*3600e3-i*864e5).toISOString().slice(0,10)); const ids=new Set();
+    const ss=await Promise.all(d30.map(d=>F.getDocs(F.query(F.collection(db,"stats",d,"u"),F.where("app","==",true))).catch(()=>null)));
+    ss.forEach(s=>s&&s.docs.forEach(x=>ids.add(x.id))); INQ.installs=ids.size; if(tab==="settings") renderSettings(); }catch(e){} }
 function adminHtml(){ if(!INQ.admin) return "";
-  const st=INQ.stats?`<div class="adstat">${INQ.stats.slice().reverse().map(x=>`<span><b>${x.n}</b><small>${+x.d.slice(5,7)}/${+x.d.slice(8)}</small></span>`).join("")}</div>`:`<p class="inqnote">利用者数を数えています…</p>`;
+  const st=INQ.stats?`<div class="adstat">${INQ.stats.slice().reverse().map(x=>`<span><b>${x.n}</b><i>📱${x.a||0}</i><small>${+x.d.slice(5,7)}/${+x.d.slice(8)}</small></span>`).join("")}</div>`:`<p class="inqnote">利用者数を数えています…</p>`;
   const li=INQ.list.map(x=>`<button type="button" class="adrow${x.unreadAdmin?" new":""}" data-adopen="${esc(x.id)}"><span>${x.unreadAdmin?"● ":""}問い合わせ ${esc(x.id.slice(0,6))}</span><small>${fmtAt(x.last)}・${x.lastFrom==="admin"?"返信済み":"未返信"}</small></button>`).join("")||`<p class="inqnote">問い合わせはまだありません</p>`;
-  return `<section class="adm"><h3>運営の画面</h3><p class="inqnote">1日に開いた人の数（端末の数・直近7日）</p>${st}<h4>問い合わせ${INQ.adminNew?`（新着 ${INQ.adminNew}）`:""}</h4>${li}</section>`; }
+  return `<section class="adm"><h3>運営の画面</h3><div class="adinst"><b>${INQ.installs==null?"…":INQ.installs}</b><span>ホーム画面に追加した人<small>直近30日にアプリから開いた端末の数</small></span></div><p class="inqnote">1日に開いた人の数（端末の数・直近7日）。📱はそのうちアプリから開いた数</p>${st}<h4>問い合わせ${INQ.adminNew?`（新着 ${INQ.adminNew}）`:""}</h4>${li}</section>`; }
 async function adminOpen(id){ const {F,db}=window.__fb; const s=await F.getDocs(F.query(F.collection(db,"inquiries",id,"msgs"),F.orderBy("at"))); const ms=s.docs.map(d=>d.data());
   F.setDoc(F.doc(db,"inquiries",id),{unreadAdmin:false},{merge:true}).catch(()=>{});
   const sh=document.getElementById("sheet"); sh.innerHTML=`<div class="grab"></div><h3>問い合わせ ${esc(id.slice(0,6))}</h3><div class="bubs">${ms.map(m=>`<div class="bub ${m.from==="user"?"them":"me"}"><div class="bt">${esc(m.text).replace(/\n/g,"<br>")}</div><small>${m.from==="user"?"利用者":m.from==="auto"?"自動返信":(m.by==="tata"?"タタ":"運営")}・${fmtAt(m.at)}</small></div>`).join("")}</div>
@@ -1721,7 +1727,7 @@ document.addEventListener("click",async ev=>{ const t=ev.target; if(!t.closest) 
 });
 // 利用者数：1日1回、この端末が開いたことだけを記録する（名前などは送らない）
 (async()=>{ try{ if(!FB_CONFIG||LS.getItem("stat_day")===TODAY) { if(LS.getItem("inq")) inqListen(); return; }
-  setTimeout(async()=>{ const fb=await fbReady(); if(!fb) return; await fb.F.setDoc(fb.F.doc(fb.db,"stats",TODAY,"u",fb.uid),{at:fb.F.serverTimestamp()}); LS.setItem("stat_day",TODAY); if(LS.getItem("inq")) inqListen(); else { try{ const a=await fb.F.getDoc(fb.F.doc(fb.db,"admins",fb.uid)); if(a.exists()) inqListen(); }catch(e){} } },1500);
+  setTimeout(async()=>{ const fb=await fbReady(); if(!fb) return; await fb.F.setDoc(fb.F.doc(fb.db,"stats",TODAY,"u",fb.uid),STANDALONE?{at:fb.F.serverTimestamp(),app:true}:{at:fb.F.serverTimestamp()},{merge:true}); LS.setItem("stat_day",TODAY); if(LS.getItem("inq")) inqListen(); else { try{ const a=await fb.F.getDoc(fb.F.doc(fb.db,"admins",fb.uid)); if(a.exists()) inqListen(); }catch(e){} } },1500);
 }catch(e){} })();
 if(location.hash==="#unei") setTimeout(adminClaim,800);
 // 電波がなくても、前に開いた予定を見られるようにする
