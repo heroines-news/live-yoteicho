@@ -2,6 +2,9 @@
 const LS={getItem:k=>{try{const v=localStorage.getItem(k);return v!==null?v:localStorage.getItem("proto:"+k);}catch(e){return null;}},setItem:(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}},removeItem:k=>{try{localStorage.removeItem(k);}catch(e){}}};
 
 const DATA = window.__DATA__;
+// 終わったライブ（past.json）を前につなげる。e.past=1 の印つき（2026-12-20 そうたさんの指示：全グループの過去の予定も見られるように）
+if(window.__PAST__&&Array.isArray(window.__PAST__.events)){ const have=new Set(DATA.events.map(e=>e.g+"|"+e.d+"|"+e.t));
+  DATA.events=window.__PAST__.events.filter(e=>!have.has(e.g+"|"+e.d+"|"+e.t)).map(e=>Object.assign(e,{past:1})).concat(DATA.events); }
 // 今日の日付は、開いたときの日本の日付にする（データの日付に固定しない）
 const TODAY = (()=>{ try{ return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()); }
   catch(e){ const d=new Date(Date.now()+9*3600e3); return d.toISOString().slice(0,10); } })();
@@ -1175,6 +1178,12 @@ const ORG="HEROINES";
         [going,watch].forEach(set=>{ if(set.has(key(o))) set.add(key(main)); }); drop.add(o); }); }); }));
   if(!drop.size) return; for(let i=DATA.events.length-1;i>=0;i--) if(drop.has(DATA.events[i])) DATA.events.splice(i,1);
   try{ LS.setItem("going",JSON.stringify([...going])); LS.setItem("watch",JSON.stringify([...watch])); }catch(e){} })();
+// 同じグループ・同じ日・同じ題名・同じ出番の時間なのに、会場の読み方だけ違う行（「新宿住友ホール」と「新宿三井住友ホール」など）は1つにまとめる（2026-12-20）
+(function foldSameSlot(){ const by={}; DATA.events.forEach(e=>{ if(!e.tm[0]) return; const k=e.g+"|"+e.d+"|"+nk(cleanTitle(e.t))+"|"+e.tm[0]; (by[k]=by[k]||[]).push(e); });
+  const drop=new Set(); Object.values(by).forEach(L=>{ if(L.length<2) return; L.sort((a,b)=>(b.v||"").length-(a.v||"").length); const main=L[0];
+    L.slice(1).forEach(o=>{ [going,watch].forEach(set=>{ if(set.has(key(o))) set.add(key(main)); }); (o.k||[]).forEach(t=>{ if(!main.k.some(x=>x.w===t.w&&x.u===t.u)) main.k.push(t); }); drop.add(o); }); });
+  if(!drop.size) return; for(let i=DATA.events.length-1;i>=0;i--) if(drop.has(DATA.events[i])) DATA.events.splice(i,1);
+  try{ LS.setItem("going",JSON.stringify([...going])); LS.setItem("watch",JSON.stringify([...watch])); }catch(e){} })();
 // 出演グループが未発表で、事務所の告知だけがあるイベントは「HEROINES主催」と出す（グループのページは開かない）
 render();
 setTimeout(()=>showPop(false),400);
@@ -1632,7 +1641,9 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
 
 /* ===== アプリに出るグループ名は、どこを押してもグループのページが開く ===== */
 const GNAMES=new Map(); DATA.groups.filter(g=>g!=="HEROINES").forEach(g=>{ GNAMES.set(g,g); const s=short(g); if(s&&s!==g&&!GNAMES.has(s)) GNAMES.set(s,g); });
-const GSKIP='[data-pg],[data-oshi],[data-ck],[data-rg],[data-f],[data-gp],.chip,nav,input,textarea,select,label,.gphead,.ckbox,.colpick,.protobar,h2';
+// 意図せず触れて飛ばないように（2026-12-20）：カレンダー・日付の帯と、行やカードそのものを押すと別の画面が開くところでは、グループ名を押せる文字にしない。
+// グループのページへは、ライブの詳しい画面（出演グループ・この日の流れ・上のグループ名）から行く
+const GSKIP='[data-pg],[data-oshi],[data-ck],[data-rg],[data-f],[data-gp],.chip,nav,input,textarea,select,label,.gphead,.ckbox,.colpick,.protobar,h2,.month,.calwrap,.cell,.strip,.ev,.ttr,.evc,.visit,.tix,.imp,.imps,.alertbar,.slr,.daylist';
 function linkGroups(root){ if(!root||root.nodeType!==1) return;
   const els=root.matches&&root.matches("span,small,b,div,em,strong,i,p,a")?[root,...root.querySelectorAll("span,small,b,div,em,strong,i,p")]:[...root.querySelectorAll("span,small,b,div,em,strong,i,p")];
   els.forEach(el=>{ if(el.childElementCount||el.closest(GSKIP)) return; const t=el.textContent.trim(); if(!t) return;
@@ -1771,3 +1782,26 @@ window.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.close
     setTimeout(()=>document.querySelector("body > .stamp")?.remove(),1500); },150); },true);
 
 // ③（上のロゴを押すと今日に戻る）は、そうたさんの判断で入れない（2026-12-20）
+
+/* ===== 12/20 終わったライブも見られる（全グループ） ===== */
+// さがすの日付の帯：30日前から並べる（今日の位置から始まる）。終わった日はうすく
+dateStrip=function(){
+  let h=""; for(let i=-30;i<21;i++){ const d=addDays(TODAY,i); const n=new Set(between(d,d).map(e=>e.g)).size; const w=dow(d);
+    h+=`<button type="button" class="sd ${d===dayView?'on':''} ${d===TODAY?'tdy':''} ${i<0?'pastd':''} ${w===0?'sun':w===6?'sat':''} ${n?'':'none'}" data-sd="${d}"><small>${i===0?"今日":i===1?"明日":i===-1?"昨日":WD[w]}</small><b>${parse(d).d}</b><i>${n?n+"組":""}</i></button>`; }
+  return `<div class="strip" id="strip">${h}</div>`;
+};
+// グループのページ：「これまで」のタブで、終わったライブを新しい順に
+const _openGroupPast=openGroup;
+openGroup=function(g){
+  const past=DATA.events.filter(e=>e.g===g&&e.d<TODAY).sort((a,b)=>(b.d+(b.tm[0]||"")).localeCompare(a.d+(a.tm[0]||"")));
+  const want=gpTab; if(want==="past") gpTab="sched"; _openGroupPast(g); gpTab=want;
+  const sh=document.getElementById("sheet"); const tabs=sh.querySelector(".gptabs"); if(!tabs) return;
+  const col=color(g);
+  tabs.insertAdjacentHTML("beforeend",`<button type="button" class="${want==="past"?'on':''}" data-gptab="past" style="--gc:${col}">これまで ${past.length}</button>`);
+  if(want==="past"){ tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.gptab==="past"));
+    sh.querySelector(".gpbody").innerHTML=past.length?past.slice(0,80).map(e=>`<button type="button" class="slr past" data-gpe="${DATA.events.indexOf(e)}"><span class="sd">${md(e.d)}<small>${WD[dow(e.d)]}</small></span><span class="si"><b>${esc(cleanTitle(e.t))}</b><small>${e.tm[0]?esc(e.tm[0].replace("-","〜")):""}${e.v?` ${esc(e.v)}`:""}</small></span>${going.has(key(e))?'<span class="mk go">✓ 行った</span>':''}</button>`).join("")+(past.length>80?`<p class="note">古い${past.length-80}件は省いています</p>`:""):'<p class="note">記録している終わったライブはまだありません（2026年11月19日から記録しています）</p>'; }
+};
+// 終わったライブの詳しい画面には「終わったライブ」の印
+const _openSheetPast=openSheet;
+openSheet=function(e){ _openSheetPast(e); if(!e||e.d>=TODAY) return; const sh=document.getElementById("sheet");
+  const h2=sh.querySelector("h2"); if(h2&&!sh.querySelector(".pastbadge")) h2.insertAdjacentHTML("beforebegin",'<div class="pastbadge">終わったライブ</div>'); };
