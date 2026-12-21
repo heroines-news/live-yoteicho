@@ -46,7 +46,7 @@ function evCard(e){
   const t=e.tm[0]||""; const [s,en]=t.split("-");
   return `<button type="button" class="ev" data-i="${DATA.events.indexOf(e)}"><div class="bar" style="background:${color(e.g)}"></div>
     <div class="tm">${s?esc(s):"時間<br>未定"}${en?`<small>〜${esc(en)}</small>`:""}</div>
-    <div class="info"><div class="g" style="color:${color(e.g)}">${esc(e.g)}${e.u?'<span class="tent">未確定</span>':''}${going.has(key(e))?'<span class="mk go">✓ 行く</span>':''}${watch.has(key(e))?'<span class="mk wt">★ 注目</span>':''}${e.k.length?'<span class="mk tk">🎫 申込情報あり</span>':''}</div><div class="t">${esc(e.t)}</div>${e.v?`<div class="v">📍 ${esc(e.v)}</div>`:""}${(e.up||[]).length?`<div class="upd">📝 「${esc(e.up[e.up.length-1].from)}」から詳細が出ました</div>`:""}</div></button>`;
+    <div class="info"><div class="g" style="color:${color(e.g)}">${esc(e.g)}${e.u?'<span class="tent">未確定</span>':''}${going.has(key(e))?'<span class="mk go">✓ 行く</span>':''}${watch.has(key(e))?'<span class="mk wt">★ 注目</span>':''}${e.k.length?'<span class="mk tk">🎫 申込情報あり</span>':''}</div><div class="t">${esc(e.t)}</div>${e.v?`<div class="v">📍 ${esc(e.v)}</div>`:""}${(e.up||[]).length?`<div class="upd">📝 ${e.up[e.up.length-1].from?`「${esc(e.up[e.up.length-1].from)}」から`:""}詳細が出ました</div>`:""}</div></button>`;
 }
 function dayBlocks(evs){
   if(!evs.length) return `<div class="empty">${fmode==="oshi"&&!oshi.size?"マイページから推しグループを選んでください":fmode==="pick"&&!pick.size?"「グループを選ぶ」から見たいグループを選んでください":"この期間の予定はありません"}</div>`;
@@ -63,7 +63,7 @@ function monthCal(y,m,nav,evsIn,kind){
   for(let i=0;i<start;i++) cells+=`<div class="cell blank"></div>`;
   for(let d=1; d<=days; d++){
     const ds=fmt(y,m,d); const list=by[ds]||[];
-    const labs=list.slice(0,3).map(e=>`<span class="lab ${e.u?'u':''}" style="background:${color(e.g)}">${going.has(key(e))&&!go?"✓":""}${esc(short(e.g))}</span>`).join("");
+    const labs=list.slice(0,3).map(e=>`<span class="lab ${e.u?'u':''}${labLat(e.g)}" style="background:${color(e.g)}${labFit(e.g)}">${going.has(key(e))&&!go?"✓":""}${esc(short(e.g))}</span>`).join("");
     const more=list.length>3?`<span class="more">+${list.length-3}</span>`:"";
     cells+=`<button type="button" class="cell ${ds===TODAY?'today':''} ${ds<TODAY?'past':''} ${ds===selD?'sel':''}" ${go?'data-gd':'data-d'}="${ds}"><span class="num">${d}</span>${labs}${more}</button>`;
   }
@@ -88,7 +88,7 @@ function renderMain(){
     main.innerHTML = months.map(([y,m])=>monthCal(y,m,view==="month")).join("") +
       `<div class="daylist"><h3>${md(sel)}(${WD[dow(sel)]})の予定</h3>${selEvs.length?selEvs.map(evCard).join(""):'<div class="empty">この日の予定はありません</div>'}</div>`;
   }
-  main.innerHTML += `<p class="note">各グループの公式カレンダー・公式Xの情報をもとに毎日自動で更新します。<br>誤りや漏れがある場合があります。正確な情報は各公式をご確認ください。<br>予定のデータ: ${DATA.asof} 時点（試作品）</p>`;
+  main.innerHTML += `<p class="note">各グループの公式カレンダー・公式Xの情報をもとに毎日自動で更新します。<br>予定のデータ: ${DATA.asof} 時点</p>`;
 }
 function renderFilter(){
   document.getElementById("filter").innerHTML =
@@ -96,13 +96,13 @@ function renderFilter(){
 }
 function renderSettings(){
   document.getElementById("settings").innerHTML=`<h2 class="mp">マイページ</h2><h3>推しグループ（タップで選ぶ）</h3><div class="gs">${DATA.groups.filter(g=>g!=="HEROINES").map(g=>`<button type="button" class="chip ${oshi.has(g)?'on':''}" data-g="${esc(g)}">${esc(g)}</button>`).join("")}</div>
-  <h3>通知の設定</h3>
-  <div class="sw">推しのライブの前日（20時）<button type="button" class="tog ${notify.prev?'on':''}" data-n="prev"></button></div>
-  <div class="sw">推しのライブの当日（朝8時）<button type="button" class="tog ${notify.day?'on':''}" data-n="day"></button></div>
+  <h3>お知らせの設定</h3><p class="note" style="margin-top:-4px">アプリを開いたときに、ホームの🔔「推しのお知らせ」に出すものを選べます</p>
+  <div class="sw">推しのライブの前日<button type="button" class="tog ${notify.prev?'on':''}" data-n="prev"></button></div>
+  <div class="sw">推しのライブの当日<button type="button" class="tog ${notify.day?'on':''}" data-n="day"></button></div>
   <div class="sw">注目ライブの申込情報が出たとき<button type="button" class="tog ${notify.ticket?'on':''}" data-n="ticket"></button></div>
   <div class="sw">推しの新しい予定が追加されたとき<button type="button" class="tog ${notify.newev?'on':''}" data-n="newev"></button></div>
   <div class="sw">未確定の予定（「HEROINES主催@都内」など）の詳細が出たとき<button type="button" class="tog ${notify.detail?'on':''}" data-n="detail"></button></div>
-  <p class="note">通知はアプリ版で動きます（試作品では届きません）。<br>新しい予定は、公式カレンダー・公式Xで見つけたその日のうちにお知らせします。</p>
+  <p class="note">スマホへの通知はありません。アプリを開いたときにお知らせします。<br>新しい予定は、公式カレンダー・公式Xで見つけたその日のうちに反映します。</p>
   <h3>データの引き継ぎ</h3>
   <div class="bk card"><p class="note" style="text-align:left;margin:0 0 8px">推し・行く予定・注目は、この端末に保存しています。iPhoneがアプリを閉じたときに消すことがあるので、コードをメモ帳などに保存しておくと、消えても戻せます。</p>
     <div class="btns"><button type="button" class="btn sub" data-a="bkcopy">引き継ぎコードをコピー</button></div>
@@ -122,7 +122,7 @@ function renderMy(){
     `<h3>📅 行く予定のカレンダー</h3>${monthCal(curGo.y,curGo.m,true,gAll,"go")}
      <div class="daylist"><h3>${md(selGo)}(${WD[dow(selGo)]})に行く予定</h3>${gSel.length?gSel.map(evCard).join(""):'<div class="empty small">この日に行く予定はありません</div>'}</div>
      <h3>✓ 行く予定のライブ（${g.length}）</h3>${g.length?g.map(evCard).join(""):'<div class="empty small">予定をタップして「このライブに行く」を押すと、ここに並びます</div>'}
-     <h3>★ 注目しているライブ（${w.length}）</h3>${w.length?w.map(evCard).join(""):'<div class="empty small">予定をタップして「注目する」を押すと、ここに並びます。チケットや申込の情報が出たら通知します</div>'}
+     <h3>★ 注目しているライブ（${w.length}）</h3>${w.length?w.map(evCard).join(""):'<div class="empty small">予定をタップして「注目する」を押すと、ここに並びます。チケットや申込の情報が出たら、アプリを開いたときにお知らせします</div>'}
      ${tk.length?`<h3>🎫 注目ライブの申込情報</h3>${tk.flatMap(e=>e.k.map(k=>`<div class="tkr card"><b>${esc(e.g)}｜${esc(e.t)}</b><span>${esc(k.w)}：${md(k.u.slice(0,10))}(${WD[dow(k.u.slice(0,10))]}) ${esc(k.u.slice(11))}まで</span>${k.src?`<a href="${esc(k.src)}" target="_blank" rel="noopener">公式の投稿を見る</a>`:""}</div>`)).join("")}`:""}`;
 }
 function render(){
@@ -155,11 +155,11 @@ function openSheet(e){
    <div class="row"><span>日付</span><span>${md(e.d)}(${WD[dow(e.d)]})</span></div>
    <div class="row"><span>時間</span><span>${t?esc(t.replace("-","〜")):"未定"}</span></div>
    <div class="row"><span>会場</span><span>${e.v?esc(e.v):"—"}</span></div>
-   <div class="row"><span>情報元</span><span>${esc(e.s)}</span></div>${ticketLinks(e)}${officialLink(e)}${e.u?'<div class="row"><span>状態</span><span>未確定（詳細が出たら通知します）</span></div>':''}
-   ${e.k.length?`<div class="tks"><div class="tkh">🎫 チケット・申込</div>${e.k.map(k=>`<div class="tkr"><b>${esc(k.w)}</b><span>${md(k.u.slice(0,10))}(${WD[dow(k.u.slice(0,10))]}) ${esc(k.u.slice(11))}まで</span>${k.src?`<a href="${esc(k.src)}" target="_blank" rel="noopener">公式の投稿を見る</a>`:""}</div>`).join("")}</div>`:`<div class="tks none">チケット・申込の情報はまだありません。${watch.has(key(e))?"出たら通知します。":"「注目する」にすると、出たときに通知します。"}</div>`}
+   <div class="row"><span>情報元</span><span>${esc(e.s)}</span></div>${ticketLinks(e)}${officialLink(e)}${e.u?'<div class="row"><span>状態</span><span>未確定（詳細が出たらお知らせします）</span></div>':''}
+   ${e.k.length?`<div class="tks"><div class="tkh">🎫 チケット・申込</div>${e.k.map(k=>`<div class="tkr"><b>${esc(k.w)}</b><span>${md(k.u.slice(0,10))}(${WD[dow(k.u.slice(0,10))]}) ${esc(k.u.slice(11))}まで</span>${k.src?`<a href="${esc(k.src)}" target="_blank" rel="noopener">公式の投稿を見る</a>`:""}</div>`).join("")}</div>`:`<div class="tks none">チケット・申込の情報はまだありません。${watch.has(key(e))?"出たらお知らせします。":"「注目する」にすると、出たときにお知らせします。"}</div>`}
    <div class="btns">
-     <button type="button" class="btn ${going.has(key(e))?'sub':''}" data-a="go" data-i="${DATA.events.indexOf(e)}">${going.has(key(e))?"✓ 行く予定（タップで外す）":"このライブに行く"}</button>
-     <button type="button" class="btn ${watch.has(key(e))?'sub':''}" data-a="watch" data-i="${DATA.events.indexOf(e)}">${watch.has(key(e))?"★ 注目中（タップで外す）":"★ 注目する（申込情報が出たら通知）"}</button></div>`; // 「iPhoneのカレンダーに追加」は一旦外した（2026-12-17、そうたさんの指示）
+     <button type="button" class="btn ${going.has(key(e))?'sub':''}" data-a="go" data-i="${DATA.events.indexOf(e)}">${e.d<TODAY?(going.has(key(e))?"✓ 行った（タップで外す）":"このライブに行った"):(going.has(key(e))?"✓ 行く予定（タップで外す）":"このライブに行く")}</button>
+     <button type="button" class="btn ${watch.has(key(e))?'sub':''}" data-a="watch" data-i="${DATA.events.indexOf(e)}">${watch.has(key(e))?"★ 注目中（タップで外す）":"★ 注目する（申込情報が出たらお知らせ）"}</button></div>`; // 「iPhoneのカレンダーに追加」は一旦外した（2026-12-17、そうたさんの指示）
   sh.style.display="block"; document.getElementById("bg").style.display="block";
 }
 function inboxItems(){
@@ -168,10 +168,10 @@ function inboxItems(){
     const k=key(e);
     const mark = going.has(k) ? "行く予定" : watch.has(k) ? "注目" : "";
     if(mark&&notify.ticket) e.k.forEach(t=>{ if(t.u.slice(0,10)>=TODAY) items.push({id:"tk|"+k+"|"+t.w, ic:"🎫", t:`【${mark}】${e.g}「${e.t}」の${t.w}が出ています`, sub:`${md(t.u.slice(0,10))}(${WD[dow(t.u.slice(0,10))]}) ${t.u.slice(11)}まで`, i:DATA.events.indexOf(e), sort:t.u, mine:true}); });
-    if(e.d>=TODAY && (mark||oshi.has(e.g)) && notify.detail) (e.up||[]).forEach(u=>items.push({id:"up|"+k+"|"+u.from, ic:"📝", t:`${mark?`【${mark}】`:""}${e.g}の${md(e.d)}「${u.from}」の詳細が出ました`, sub:`「${e.t}」${e.v?` 📍 ${e.v}`:""}${e.tm[0]?` ${e.tm[0].replace("-","〜")}`:""}`, i:DATA.events.indexOf(e), sort:"1"+u.at, mine:true}));
+    if(e.d>=TODAY && (mark||oshi.has(e.g)) && notify.detail) (e.up||[]).forEach(u=>items.push({id:"up|"+k+"|"+u.from, ic:"📝", t:`${mark?`【${mark}】`:""}${e.g}の${md(e.d)}${u.from?`「${u.from}」`:"の予定"}の詳細が出ました`, sub:`「${e.t}」${e.v?` 📍 ${e.v}`:""}${e.tm[0]?` ${e.tm[0].replace("-","〜")}`:""}`, i:DATA.events.indexOf(e), sort:"1"+u.at, mine:true}));
     if(e.d>=TODAY && oshi.has(e.g) && notify.newev && e.n && e.n>=addDays(TODAY,-7)) items.push({id:"nw|"+k, ic:"🆕", t:`${e.g}の新しい予定：${md(e.d)}「${e.t}」`, sub:(e.v?`📍 ${e.v}`:"会場未定")+`（${md(e.n)}に追加）`, i:DATA.events.indexOf(e), sort:"2"+e.n, mine:true});
     const mine = going.has(k) || oshi.has(e.g);
-    if(mine && notify.prev && e.d===tom) items.push({mine:true, id:"pv|"+k, ic:"📅", t:`明日は${e.g}「${e.t}」`, sub:e.v?`📍 ${e.v}`:"会場は公式でご確認ください", i:DATA.events.indexOf(e), sort:"0"+e.d});
+    if(mine && notify.prev && e.d===tom) items.push({mine:true, id:"pv|"+k, ic:"📅", t:`明日は${e.g}「${e.t}」`, sub:e.v?`📍 ${e.v}`:"会場はまだ出ていません", i:DATA.events.indexOf(e), sort:"0"+e.d});
     if(mine && notify.day && e.d===TODAY) items.push({mine:true, id:"dy|"+k, ic:"🎤", t:`今日は${e.g}「${e.t}」`, sub:(e.tm[0]?e.tm[0].replace("-","〜"):"時間未定")+(e.v?` 📍 ${e.v}`:""), i:DATA.events.indexOf(e), sort:"0"+e.d});
   });
   return items.sort((a,b)=>a.sort<b.sort?-1:1);
@@ -182,7 +182,7 @@ function openInbox(){
   const items=inboxItems(); const sh=document.getElementById("sheet");
   sh.innerHTML=`<div class="grab"></div><div class="ibh"><b>お知らせ</b>${items.length?'<button type="button" data-a="readall">すべて既読</button>':''}</div>
    ${items.length?items.map(x=>`<button type="button" class="ib ${readIds.has(x.id)?'':'newi'}" data-i="${x.i}" data-rid="${esc(x.id)}" style="width:100%;text-align:left;border:0;background:${readIds.has(x.id)?'none':'#fff8fd'}"><span class="ic">${x.ic}</span><span>${esc(x.t)}<small>${esc(x.sub)}</small></span></button>`).join(""):'<div class="empty small">お知らせはまだありません。<br>推しを選んだり、ライブに「行く」「注目」を付けると、ここに届きます。</div>'}
-   <p class="note">アプリ版では、新しい予定・未確定の予定の詳細・申込情報もここに届き、スマホの通知でもお知らせします。</p>`;
+   <p class="note">新しい予定・未確定の予定の詳細・申込情報も、アプリを開いたときにここでお知らせします。</p>`;
   sh.style.display="block"; document.getElementById("bg").style.display="block";
 }
 const saveRead=()=>{ try{ LS.setItem("read",JSON.stringify([...readIds])); }catch(e){} queueCloud(); };
@@ -244,8 +244,24 @@ function scaleMarks(){
     const c=g.querySelector("circle"), n=g.querySelector("text.n"), l=g.querySelector("text.l");
     c.setAttribute("r",r.toFixed(1)); c.setAttribute("stroke-width",(2*k).toFixed(2));
     n.style.fontSize=(10*k).toFixed(1)+"px"; n.setAttribute("y",(y+4*k).toFixed(1));
-    l.style.fontSize=(11*k).toFixed(1)+"px"; l.style.strokeWidth=(3*k).toFixed(2)+"px"; l.setAttribute("x",(x+r+3*k).toFixed(1)); l.setAttribute("y",(y+4*k).toFixed(1));
+    l.style.fontSize=(11*k).toFixed(1)+"px"; l.style.strokeWidth=(3*k).toFixed(2)+"px";
   });
+  placeLabels(k);
+}
+// 都市の名前が、丸やほかの名前と重ならないように置く（右→左→上→下の順で空いている所）。どこも重なるときは出さない（下のボタンに都市名がある）
+function placeLabels(k){
+  const gs=[...document.querySelectorAll("#mscroll g.mdot[data-x]")];
+  const boxes=gs.map(g=>{ const x=+g.dataset.x,y=+g.dataset.y,r=(+g.dataset.r)*k; return [x-r,y-r,x+r,y+r]; });
+  const hit=b=>boxes.some(p=>!(b[2]<=p[0]||b[0]>=p[2]||b[3]<=p[1]||b[1]>=p[3]));
+  gs.forEach(g=>{ const l=g.querySelector("text.l"); if(!l) return; const x=+g.dataset.x,y=+g.dataset.y,r=(+g.dataset.r)*k;
+    const w=(g.dataset.city.length*11.5+2)*k, h=7*k, gap=3*k;
+    const cand=[[x+r+gap,y+4*k,"start",[x+r+gap,y-h,x+r+gap+w,y+h]],[x-r-gap,y+4*k,"end",[x-r-gap-w,y-h,x-r-gap,y+h]],
+      [x,y-r-gap-2*k,"middle",[x-w/2,y-r-gap-2*h,x+w/2,y-r-gap]],[x,y+r+gap+10*k,"middle",[x-w/2,y+r+gap,x+w/2,y+r+gap+2*h]],
+      [x+r*0.6,y-r-gap-2*k,"start",[x+r*0.6,y-r-gap-2*h,x+r*0.6+w,y-r-gap]],[x-r*0.6,y-r-gap-2*k,"end",[x-r*0.6-w,y-r-gap-2*h,x-r*0.6,y-r-gap]],
+      [x+r*0.6,y+r+gap+10*k,"start",[x+r*0.6,y+r+gap,x+r*0.6+w,y+r+gap+2*h]],[x-r*0.6,y+r+gap+10*k,"end",[x-r*0.6-w,y+r+gap,x-r*0.6,y+r+gap+2*h]]];
+    const ok=cand.find(c=>!hit(c[3]));
+    if(!ok){ l.style.display="none"; return; }
+    l.style.display=""; l.setAttribute("x",ok[0].toFixed(1)); l.setAttribute("y",ok[1].toFixed(1)); l.setAttribute("text-anchor",ok[2]); boxes.push(ok[3]); });
 }
 // 2本指で地図だけを拡大・縮小する（ページ全体は拡大しない）
 // iPhoneのSafariは、指を置いた瞬間（touchstart）と、ジェスチャー（gesturestart/gesturechange）を
@@ -307,9 +323,15 @@ function renderMap(){
   const evs=mapPool(); const by={};
   evs.forEach(e=>{ const c=e.c||"不明"; (by[c]=by[c]||[]).push(e); });
   const land=LAND.map(poly=>`<polygon class="land" points="${poly.map(p=>PX(p).join(",")).join(" ")}"/>`).join("");
-  const dots=Object.keys(CITY_POS).filter(c=>c!=="那覇").sort((a,b)=>(by[b]||[]).length-(by[a]||[]).length).map(c=>{ const n=(by[c]||[]).length; if(!n) return "";
-    const [x,y]=PX(CITY_POS[c]); const r=Math.min(18,7+Math.sqrt(n)*2.2);
-    return `<g class="mdot" data-city="${c}" data-x="${x}" data-y="${y}" data-r="${r}"><circle cx="${x}" cy="${y}" r="${r}" fill="${c===mapCity?'#e0157a':'#ff2aa0'}" fill-opacity=".85" stroke="#fff" stroke-width="2"/><text class="n" x="${x}" y="${(+y+4)}" text-anchor="middle" style="fill:#fff;stroke:none;font-size:10px">${n}</text><text class="l" x="${(+x+r+3)}" y="${(+y+4)}">${c}</text></g>`; }).join("");
+  const cs=Object.keys(CITY_POS).filter(c=>c!=="那覇"&&(by[c]||[]).length).sort((a,b)=>by[b].length-by[a].length);
+  // 丸どうしが重なって数字が読めないときは、小さいほうの丸を少しずらす（大きい順に置いていく）
+  const pos={}; const put=[];
+  cs.forEach(c=>{ let [x,y]=PX(CITY_POS[c]).map(Number); const r=Math.min(18,7+Math.sqrt(by[c].length)*2.2);
+    for(let t=0;t<6;t++){ const o=put.find(q=>Math.hypot(q.x-x,q.y-y)<q.r+r+1); if(!o) break; let dx=x-o.x, dy=y-o.y, dd=Math.hypot(dx,dy)||1; if(dd<0.5){ dx=1; dy=0; dd=1; }
+      const need=o.r+r+1.5; x=o.x+dx/dd*need; y=o.y+dy/dd*need; }
+    put.push({x,y,r}); pos[c]=[+x.toFixed(1),+y.toFixed(1)]; });
+  const dots=cs.map(c=>{ const [x,y]=pos[c]; const n=by[c].length; const r=Math.min(18,7+Math.sqrt(n)*2.2);
+    return `<g class="mdot" data-city="${c}" data-x="${x}" data-y="${y}" data-r="${r}"><circle cx="${x}" cy="${y}" r="${r}" fill="${c===mapCity?'#e0157a':'#ff2aa0'}" fill-opacity=".85" stroke="#fff" stroke-width="2"/><text class="n" x="${x}" y="${(y+4)}" text-anchor="middle" style="fill:#fff;stroke:none;font-size:10px">${n}</text><text class="l" x="${x+r+3}" y="${y+4}">${c}</text></g>`; }).join("");
   const naha=(by["那覇"]||[]).length;
   const inset=`<rect x="8" y="10" width="86" height="40" rx="8" fill="#fff" stroke="#b8c7d9"/><text x="14" y="26" style="font-size:10px">沖縄</text>${naha?`<g class="mdot" data-city="那覇"><circle cx="60" cy="35" r="9" fill="${mapCity==='那覇'?'#e0157a':'#ff2aa0'}" stroke="#fff" stroke-width="2"/><text x="60" y="39" text-anchor="middle" style="fill:#fff;stroke:none;font-size:10px">${naha}</text></g>`:""}`;
   const order=[...Object.keys(CITY_POS),"オンライン","不明"].filter(c=>by[c]);
@@ -385,7 +407,7 @@ document.addEventListener("click", ev=>{
   if(b.dataset.d){ sel=b.dataset.d; renderMain(); document.querySelector(".daylist")?.scrollIntoView({behavior:"smooth",block:"start"}); return; }
   if(b.dataset.a==="go"||b.dataset.a==="watch"){ const e=DATA.events[+b.dataset.i]; const set=b.dataset.a==="go"?going:watch; const k=key(e);
     set.has(k)?set.delete(k):set.add(k); save(); updateDot(); openSheet(e); if(tab==="list") renderMain(); else renderMy();
-    toast(b.dataset.a==="go"?(going.has(k)?"行く予定に入れました":"行く予定から外しました"):(watch.has(k)?"注目に入れました。申込情報が出たら通知します（アプリ版）":"注目を外しました")); return; }
+    toast(b.dataset.a==="go"?(going.has(k)?(e.d<TODAY?"行ったライブに入れました":"行く予定に入れました"):(e.d<TODAY?"行ったライブから外しました":"行く予定から外しました")):(watch.has(k)?"注目に入れました。申込情報が出たらお知らせします":"注目を外しました")); return; }
   if(b.dataset.a==="inbox"){ openInbox(); return; }
   if(b.dataset.a==="readall"){ inboxItems().forEach(x=>readIds.add(x.id)); saveRead(); openInbox(); updateDot(); return; }
   if(b.dataset.rid){ readIds.add(b.dataset.rid); saveRead(); updateDot(); }
@@ -393,7 +415,7 @@ document.addEventListener("click", ev=>{
   if(b.dataset.g){ const g=b.dataset.g; oshi.has(g)?oshi.delete(g):oshi.add(g); save(); renderSettings(); updateDot(); return; }
   if(b.dataset.n){ notify[b.dataset.n]=!notify[b.dataset.n]; save(); renderSettings(); return; }
   if(b.dataset.tab){ tab=b.dataset.tab; document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b)); render(); window.scrollTo(0,0); return; }
-  if(b.dataset.a==="cal"){ toast("アプリ版で動きます（試作品では追加されません）"); return; }
+  if(b.dataset.a==="cal"){ toast("この機能は今お休みしています"); return; }
 });
 
 /* 選んだ内容をClaudeのアカウントにも保存する（ログイン中で保存できる人だけ。できなければこの端末だけに保存） */
@@ -510,7 +532,7 @@ const _renderMain=renderMain;
 renderMain=function(){
   const main=document.getElementById("main");
   if(view==="today"){ main.innerHTML=dateStrip()+dayBlocks(between(dayView,dayView));
-    main.innerHTML += `<p class="note">各グループの公式カレンダー・公式Xの情報をもとに毎日自動で更新します。<br>誤りや漏れがある場合があります。正確な情報は各公式をご確認ください。<br>予定のデータ: ${DATA.asof} 時点</p>`;
+    main.innerHTML += `<p class="note">各グループの公式カレンダー・公式Xの情報をもとに毎日自動で更新します。<br>予定のデータ: ${DATA.asof} 時点</p>`;
     const on=document.querySelector(".sd.on"); on&&on.scrollIntoView({block:"nearest",inline:"center"}); }
   else _renderMain();
   const h=document.querySelector("header"); h&&document.documentElement.style.setProperty("--hh",h.offsetHeight+"px");
@@ -550,7 +572,7 @@ function monthCal(y,m,nav,evsIn,kind){
   for(let d=1; d<=days; d++){
     const ds=fmt(y,m,d); const list=by[ds]||[]; const w=dow(ds);
     let inner;
-    if(names){ inner=list.slice(0,3).map(e=>`<span class="lab ${e.u?'u':''}" style="background:${color(e.g)}">${oshi.has(e.g)?"♥":""}${going.has(key(e))&&!go?"✓":""}${esc(short(e.g))}</span>`).join("")+(list.length>3?`<span class="more">+${list.length-3}</span>`:""); }
+    if(names){ inner=list.slice(0,3).map(e=>`<span class="lab ${e.u?'u':''}${labLat(e.g)}" style="background:${color(e.g)}${labFit(e.g)}">${oshi.has(e.g)?"♥":""}${going.has(key(e))&&!go?"✓":""}${esc(short(e.g))}</span>`).join("")+(list.length>3?`<span class="more">+${list.length-3}</span>`:""); }
     else { inner=list.length?`<span class="dots">${list.slice(0,6).map(e=>`<i style="background:${color(e.g)}"></i>`).join("")}</span><span class="cnum">${list.length}組</span>`:""; }
     cells+=`<button type="button" class="cell ${names?'':'dotmode'} ${ds===TODAY?'today':''} ${ds<TODAY?'past':''} ${ds===selD?'sel':''} ${w===0?'sun':w===6?'sat':''}" ${go?'data-gd':'data-d'}="${ds}"><span class="num">${d}</span>${inner}</button>`;
   }
@@ -717,6 +739,9 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
 
 
 /* ===== A案：チケット風の見た目 ===== */
+// カレンダーの小さい名前：英語の名前は途中で切れて2行にならないよう、1行に収まる大きさに縮める（2026-12-22）
+const labLat=g=>/^[\x20-\x7E]+$/.test(short(g))?" lat":"";
+const labFit=g=>{ const n=short(g).length; return labLat(g)&&n>5?`;--lf:${Math.max(.58,5.4/n).toFixed(2)}`:""; };
 function datePlate(d){ const p=parse(d); return `<span class="dp"><b>${p.d}</b><span>${p.m}月<br>${WD[dow(d)]}曜</span></span>`; }
 const _openSheetTk=openSheet;
 openSheet=function(e){ _openSheetTk(e); const sh=document.getElementById("sheet"); const g=sh&&sh.querySelector(".grab");
@@ -895,7 +920,14 @@ let shPushT=0;
 function shPushSoon(){ if(!shBE) return; clearTimeout(shPushT); shPushT=setTimeout(()=>{
   SH.spaces.forEach(s=>{ const keys=shVisible(s.id), j=JSON.stringify(keys); if(shSt.pushed[s.id]===j) return;
     shSt.pushed[s.id]=j; shSave(); shBE.setGoing(s.id,keys).catch(e=>{ console.warn("share push",e); delete shSt.pushed[s.id]; shSave(); }); }); },250); }
-async function shAskNick(){ if(shSt.nick) return true; const v=prompt("友達に見える名前を決めてください（10文字まで）",""); if(v===null) return false;
+// 名前などを入れる小さな画面（iPhoneの標準の入力窓 prompt はホーム画面のアプリで出ないことがあるので、アプリの中で出す。2026-12-22）
+function askText(title,desc,value,max){ return new Promise(res=>{ document.getElementById("askbox")?.remove();
+  const w=document.createElement("div"); w.id="askbox"; w.className="askd"; w.innerHTML=`<div class="unbg"></div><div class="unc" role="dialog" aria-label="${esc(title)}"><h3>${esc(title)}</h3><p>${esc(desc)}</p><input id="askin" type="text" maxlength="${max}" autocomplete="off" aria-label="${esc(title)}"><div class="unb"><button type="button" data-ak="no">やめる</button><button type="button" data-ak="ok" class="on">決める</button></div></div>`;
+  document.body.appendChild(w); const inp=w.querySelector("#askin"); inp.value=value||""; setTimeout(()=>inp.focus(),50);
+  const end=v=>{ w.remove(); res(v); };
+  w.addEventListener("click",ev=>{ ev.stopPropagation(); const b=ev.target.closest("[data-ak]"); if(ev.target.classList.contains("unbg")||(b&&b.dataset.ak==="no")) end(null); else if(b) end(inp.value); });
+  inp.addEventListener("keydown",ev=>{ if(ev.key==="Enter"&&!ev.isComposing) end(inp.value); }); }); }
+async function shAskNick(){ if(shSt.nick) return true; const v=await askText("あなたの名前","友達に見える名前を決めてください（10文字まで）","",10); if(v===null) return false;
   const n=guard(v.trim()).slice(0,10); if(!n){ toast("名前を入れてください"); return false; } shSt.nick=n; shSave(); return true; }
 async function shJoinFromLink(){
   const m=/[?&]join=([A-Za-z0-9_-]+)\.([a-z0-9]+)/.exec(location.search); if(!m||!shBE) return;
@@ -995,6 +1027,7 @@ render=function(){ _renderS(); const S=tab==="share", el=document.getElementById
 const _closeSheetS=closeSheet; closeSheet=function(){ _closeSheetS(); if(tab==="share") renderShare(); };
 document.addEventListener("click", async ev=>{ const t=ev.target; if(!t.closest) return; const sp=SH.spaces.find(x=>x.id===shSpace);
   let b; const st=()=>ev.stopImmediatePropagation();
+  if(t.id==="shintro"){ st(); shSt.intro=1; shSave(); t.style.display="none"; return; } // 外側を押しても閉じる
   if(b=t.closest("[data-shi]")){ st(); if(b.dataset.shi==="next"&&shIntroI<SH_INTRO.length-1){ shIntroI++; shIntro(); return; } shSt.intro=1; shSave(); document.getElementById("shintro").style.display="none"; return; }
   if(b=t.closest("button[data-shsp]")){ st(); shSpace=b.dataset.shsp; shDay=""; renderShare(); return; }
   if(b=t.closest("button[data-shmon]")){ st(); const [y,m]=shMon.split("-").map(Number); shMon=new Date(Date.UTC(y,m-1+Number(b.dataset.shmon),1)).toISOString().slice(0,7); shDay=""; renderShare(); return; }
@@ -1002,12 +1035,12 @@ document.addEventListener("click", async ev=>{ const t=ev.target; if(!t.closest)
   if(b=t.closest("button[data-shk]")){ st(); shOpen(b.dataset.shk); return; }
   if(b=t.closest("button[data-open]")){ st(); const e=DATA.events.find(x=>key(x)===b.dataset.open); if(e) openSheet(e); return; }
   if(b=t.closest("button[data-shretry]")){ st(); SH.state="idle"; shStart(); return; }
-  if(b=t.closest("button[data-shnick]")){ st(); const v=prompt("友達に見える名前（10文字まで）", shSt.nick||""); if(v===null) return; const n=guard(v.trim()).slice(0,10); if(!n) return;
+  if(b=t.closest("button[data-shnick]")){ st(); const v=await askText("あなたの名前","友達に見える名前（10文字まで）",shSt.nick||"",10); if(v===null) return; const n=guard(v.trim()).slice(0,10); if(!n) return;
     shSt.nick=n; shSave(); renderShare(); if(shBE) SH.spaces.forEach(s=>shBE.rename(s.id).catch(e=>console.warn(e))); return; }
   if(b=t.closest("button[data-shinv]")){ st(); if(!FB_CONFIG&&!shBE){ toast("友達とつながる仕組みは準備中です。使えるようになったらお知らせします"); return; }
     if(!(await shAskNick())) return; shNewSheet(); if(!shBE) shStart(); return; }
   if(b=t.closest("button[data-shnew]")){ st(); const type=b.dataset.shnew; let name="";
-    if(type==="group"){ const v=prompt("グループの名前（20文字まで）",""); if(v===null) return; name=guard(v.trim()).slice(0,20); if(!name){ toast("グループの名前を入れてください"); return; } }
+    if(type==="group"){ const v=await askText("グループの名前","友達グループの名前（20文字まで）","",20); if(v===null) return; name=guard(v.trim()).slice(0,20); if(!name){ toast("グループの名前を入れてください"); return; } }
     if(!shBE){ b.disabled=true; b.textContent="つないでいます…"; await shStart(); if(!shBE){ toast("つながりませんでした。電波のよいところで、もう一度ためしてください"); closeSheet(); return; } }
     try{ const code=shCode(); const {id,done}=shBE.create(type,name,code); shSt.on=1; shSave(); shSpace=id;
       shInviteSheet({id,type,name,invite:code});
@@ -1346,7 +1379,7 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
   const e=DATA.events[+b.dataset.i]; if(!e) return; const ks=clusterKeys(e); if(ks.length<2) return; // 1組だけのライブは今までどおり
   ev.stopImmediatePropagation(); const go=b.dataset.a==="go"; const set=go?going:watch; const on=!set.has(key(e));
   ks.forEach(k=>on?set.add(k):set.delete(k)); save(); updateDot(); openSheet(e); if(tab==="list") renderMain(); else if(tab==="my") renderMy();
-  toast(go?(on?"イベントごと行く予定に入れました":"行く予定から外しました"):(on?"イベントごと注目に入れました":"注目を外しました")); },true);
+  const past=e.d<TODAY; toast(go?(on?(past?"行ったライブに入れました":"出演グループごと行く予定に入れました"):(past?"行ったライブから外しました":"行く予定から外しました")):(on?"出演グループごと注目に入れました":"注目を外しました")); },true);
 // マイページの一覧も、イベントごとに1枚のカードで出す
 const _renderMyCl=renderMy;
 renderMy=function(){ _renderMyCl(); const my=document.getElementById("my"); if(!my) return;
@@ -1391,7 +1424,7 @@ const _renderRecV=renderRec;
 renderRec=function(){ _renderRecV(); const el=document.getElementById("rec"); if(!el) return;
   const all=recItems(); const vs=visitsOf(all); const done=vs.filter(v=>v.d<=TODAY).length;
   const st=el.querySelector(".rstats>div b"); if(st) st.textContent=done; // 行ったライブはイベント単位で数える
-  if(recView!=="live") return;
+  if(recView!=="live"||!all.length) return; // 記録が1つもないときは上の案内だけにする（2つ並ばないように）
   const sel=(recG?vs.filter(v=>v.items.some(x=>x.g===recG)):vs).filter(v=>!recMem||v.items.some(x=>x.g===recMem.g&&x.ck[recMem.n]>0));
   // ライブの一覧を作り直す（日付・イベント名・グループ・誰と＋チェキの内容だけ）
   [...el.querySelectorAll(".rmon,.stub,.empty.small")].forEach(n=>n.remove());
@@ -1709,7 +1742,7 @@ async function adminSend(id,text){ const {F,db}=window.__fb; await F.addDoc(F.co
 // 運営コード：アドレスの最後に #unei を付けて開くと入れる画面が出る（1回だけ）
 async function adminClaim(){ // iPhoneのホーム画面のアプリでも確実に入れられるよう、prompt ではなくアプリの中の入力画面を使う（2026-12-21）
   if(document.getElementById("unbox")) return;
-  const w=document.createElement("div"); w.id="unbox"; w.innerHTML=`<div class="unbg"></div><div class="unc" role="dialog" aria-label="運営として入る"><h3>運営として入る</h3><p>運営の合言葉を入れてください</p><input id="unin" type="text" inputmode="latin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="運営の合言葉"><div class="unb"><button type="button" data-un="no">やめる</button><button type="button" data-un="ok" class="on">入る</button></div><p class="unmsg" id="unmsg"></p></div>`;
+  const w=document.createElement("div"); w.id="unbox"; w.className="askd"; w.innerHTML=`<div class="unbg"></div><div class="unc" role="dialog" aria-label="運営として入る"><h3>運営として入る</h3><p>運営の合言葉を入れてください</p><input id="unin" type="text" inputmode="latin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="運営の合言葉"><div class="unb"><button type="button" data-un="no">やめる</button><button type="button" data-un="ok" class="on">入る</button></div><p class="unmsg" id="unmsg"></p></div>`;
   document.body.appendChild(w); const inp=w.querySelector("#unin"); setTimeout(()=>inp.focus(),50);
   const close=()=>w.remove(); const msg=t=>{ w.querySelector("#unmsg").textContent=t; };
   const go=async()=>{ const code=inp.value.trim(); if(!code) return msg("入れてください"); msg("確かめています…");
@@ -1794,7 +1827,7 @@ window.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.close
   const x=DATA.events[+b.dataset.i]; if(!x||going.has(key(x))) return; // 外すときは出さない
   setTimeout(()=>{ if(![x,...lineupOf(x)].some(y=>going.has(key(y)))) return; // 本当に「行く」になったときだけ
     document.querySelector("body > .stamp")?.remove();
-    document.body.insertAdjacentHTML("beforeend",`<div class="stamp" aria-hidden="true"><span>行く！</span><small>${md(x.d)}</small></div>`);
+    document.body.insertAdjacentHTML("beforeend",`<div class="stamp" aria-hidden="true"><span${x.d<TODAY?' class="l"':""}>${x.d<TODAY?"行った！":"行く！"}</span><small>${md(x.d)}</small></div>`);
     try{ navigator.vibrate&&navigator.vibrate(18); }catch(e){}
     setTimeout(()=>document.querySelector("body > .stamp")?.remove(),1500); },150); },true);
 
