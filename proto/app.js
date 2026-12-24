@@ -1858,16 +1858,15 @@ openSheet=function(e){ _openSheetPast(e); if(!e||e.d>=TODAY) return; const sh=do
 /* ===== 2026-12-24 新しいデザイン「開演前のフロア」 ===== */
 // ペンライトの列：渡した色の数だけ光る（揺れ方は並び順で決め、毎回同じ見た目にする）
 function crowdHtml(cols,big){ return `<div class="crowd" aria-hidden="true">${cols.map((c,i)=>`<i style="--c:${c};--h:${(big?15:12)+((i*7)%5)*(big?3:2)}px;--t:${((i*37)%17)-8}deg;--dl:-${((i*53)%19)/10}s"></i>`).join("")}</div>`; }
-// 次のライブ：「行く」→ 推し → 今日いちばん多く出るライブ、の順に探す
+// 自分の次のライブ：「行く」を押したライブだけ。まだ無ければ、今日（次）のいちばん大きいライブと案内を出す（推しでは選ばない。2026-12-25 そうたさんの依頼）
 function stagePick(){ const n=nowM();
   const ahead=e=>{ if(e.d>TODAY) return true; if(e.d<TODAY) return false; const [s,en]=span(e); const m=toM(en||s); return m==null||m+(en?0:30)>n; };
   const ord=(a,b)=>(a.d+(span(a)[0]||"99").padStart(5,"0")).localeCompare(b.d+(span(b)[0]||"99").padStart(5,"0"));
   const up=DATA.events.filter(e=>e.d>=TODAY&&ahead(e)&&!e.n.includes("仮")).sort(ord);
   const g=up.find(e=>going.has(key(e))); if(g){ const ln=lineupOf(g), mine=ln.filter(x=>going.has(key(x))); // イベントごと「行く」のときは、推しの出番→いなければイベント全体
-    if(mine.length>1){ const os=mine.filter(x=>oshi.has(x.g)&&ahead(x)).sort(ord)[0]; return os?{e:os,why:"次に行くライブ"}:{e:g,why:"次に行くライブ",all:ln}; } return {e:g,why:"次に行くライブ"}; }
-  const o=up.find(e=>oshi.has(e.g)); if(o) return {e:o,why:"推しの次のライブ"};
+    if(mine.length>1){ const os=mine.filter(x=>oshi.has(x.g)&&ahead(x)).sort(ord)[0]; return os?{e:os,why:"自分の次のライブ"}:{e:g,why:"自分の次のライブ",all:ln}; } return {e:g,why:"自分の次のライブ"}; }
   if(!up.length) return null; const d=up[0].d; const c=clusters(up.filter(e=>e.d===d)).sort((a,b)=>b.evs.length-a.evs.length)[0];
-  return c?{e:c.evs[0],why:d===TODAY?"今日のライブ":"次のライブ",all:lineupOf(c.evs[0]).length>1?lineupOf(c.evs[0]):null}:null; }
+  return c?{e:c.evs[0],none:1,why:d===TODAY?"今日のライブ":"次のライブ",all:lineupOf(c.evs[0]).length>1?lineupOf(c.evs[0]):null}:null; }
 // 出番の時間が分からない組は「出演中」と書かず「開催中」にする
 function stageLeft(e,all){ const s=toM((all?(doorsOf(all)[1]||span(all[0])[0]):span(e)[0])||e.st||""); const days=Math.round((Date.parse(e.d)-Date.parse(TODAY))/864e5);
   if(days>0) return days===1?"明日":`あと${days}日`; if(s==null) return "今日"; const r=s-nowM(); if(r<=0) return span(e)[0]&&!all?"出演中":"開催中"; return r>=60?`<span>あと${Math.floor(r/60)}時間</span>${r%60?`<span>${r%60}分</span>`:""}`:`あと${r}分`; }
@@ -1885,7 +1884,7 @@ function stageHtml(){ const p=stagePick(); if(!p) return ""; const e=p.e, i=DATA
    <button type="button" class="hero2" data-i="${i}" style="--c:${p.all?"#e0218a":color(e.g)}"><span class="h2in"><span class="h2m"><span class="h2g">${gs}</span><span class="h2t" style="display:block">${esc(cleanTitle(e.t))}</span>
      <span class="h2f">${facts.map(([a,b])=>`<div><small>${a}</small><b>${esc(b)}</b></div>`).join("")}</span>${e.v?`<span class="h2v" style="display:block">${esc(e.v)}</span>`:""}</span>
      <span class="h2s"><small>${parse(e.d).m}月</small><b>${parse(e.d).d}</b><small>${WD[dow(e.d)]}曜日</small><span class="cdw">${stageLeft(e,p.all)}</span></span></span></button>
-   ${air}${crowdHtml(cols.slice(0,34),true)}</section>`; }
+   ${p.none?'<div class="stg-tip">「行く！」を押すと、ここに自分の次のライブが出ます</div>':""}${air}${crowdHtml(cols.slice(0,34),true)}</section>`; }
 const _renderMyStage=renderMy;
 renderMy=function(){ _renderMyStage(); const my=document.getElementById("my"); if(!my) return; const h=stageHtml(); if(h) my.insertAdjacentHTML("afterbegin",h); paintTickets(my); };
 // 半券の色と、出演する組の数だけのペンライト
