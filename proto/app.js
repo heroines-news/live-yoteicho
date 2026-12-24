@@ -1868,7 +1868,7 @@ function stagePick(){ const n=nowM();
   if(!up.length) return null; const d=up[0].d; const c=clusters(up.filter(e=>e.d===d)).sort((a,b)=>b.evs.length-a.evs.length)[0];
   return c?{e:c.evs[0],why:d===TODAY?"今日のライブ":"次のライブ",all:lineupOf(c.evs[0]).length>1?lineupOf(c.evs[0]):null}:null; }
 // 出番の時間が分からない組は「出演中」と書かず「開催中」にする
-function stageLeft(e,all){ const s=toM(span(e)[0]||e.st||""); const days=Math.round((Date.parse(e.d)-Date.parse(TODAY))/864e5);
+function stageLeft(e,all){ const s=toM((all?(doorsOf(all)[1]||span(all[0])[0]):span(e)[0])||e.st||""); const days=Math.round((Date.parse(e.d)-Date.parse(TODAY))/864e5);
   if(days>0) return days===1?"明日":`あと${days}日`; if(s==null) return "今日"; const r=s-nowM(); if(r<=0) return span(e)[0]&&!all?"出演中":"開催中"; return r>=60?`<span>あと${Math.floor(r/60)}時間</span>${r%60?`<span>${r%60}分</span>`:""}`:`あと${r}分`; }
 function stageHtml(){ const p=stagePick(); if(!p) return ""; const e=p.e, i=DATA.events.indexOf(e); const line=lineupOf(e); const [s,en]=span(e); const [op,st]=doorsOf(line);
   const facts=[]; if(!p.all&&s) facts.push(["出番",s+(en?"〜"+en:"")]); if(!p.all&&(e.gt||[]).length&&e.gt[0]!=="終演後"){ const [a,b]=gspan(e.gt[0]); facts.push(["特典会",a+(b?"〜"+b:"")]); }
