@@ -741,7 +741,7 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
 /* ===== A案：チケット風の見た目 ===== */
 // カレンダーの小さい名前：英語の名前は途中で切れて2行にならないよう、1行に収まる大きさに縮める（2026-12-22）
 const labLat=g=>/^[\x20-\x7E]+$/.test(short(g))?" lat":"";
-const labFit=g=>{ const n=short(g).length; return labLat(g)&&n>5?`;--lf:${Math.max(.58,5.4/n).toFixed(2)}`:""; };
+const labFit=g=>{ const n=short(g).length; return labLat(g)&&n>5?`;--lf:${Math.max(.56,4.8/n).toFixed(2)}`:""; };
 function datePlate(d){ const p=parse(d); return `<span class="dp"><b>${p.d}</b><span>${p.m}月<br>${WD[dow(d)]}曜</span></span>`; }
 const _openSheetTk=openSheet;
 openSheet=function(e){ _openSheetTk(e); const sh=document.getElementById("sheet"); const g=sh&&sh.querySelector(".grab");
@@ -1676,7 +1676,7 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
 const GNAMES=new Map(); DATA.groups.filter(g=>g!=="HEROINES").forEach(g=>{ GNAMES.set(g,g); const s=short(g); if(s&&s!==g&&!GNAMES.has(s)) GNAMES.set(s,g); });
 // 意図せず触れて飛ばないように（2026-12-20）：カレンダー・日付の帯と、行やカードそのものを押すと別の画面が開くところでは、グループ名を押せる文字にしない。
 // グループのページへは、ライブの詳しい画面（出演グループ・この日の流れ・上のグループ名）から行く
-const GSKIP='[data-pg],[data-oshi],[data-ck],[data-rg],[data-f],[data-gp],.chip,nav,input,textarea,select,label,.gphead,.ckbox,.colpick,.protobar,h2,.month,.calwrap,.cell,.strip,.ev,.ttr,.evc,.visit,.tix,.imp,.imps,.alertbar,.slr,.daylist';
+const GSKIP='[data-pg],[data-oshi],[data-ck],[data-rg],[data-f],[data-gp],.chip,nav,input,textarea,select,label,.gphead,.ckbox,.colpick,.protobar,h2,.month,.calwrap,.cell,.strip,.ev,.ttr,.evc,.visit,.tix,.imp,.imps,.alertbar,.slr,.daylist,.stage';
 function linkGroups(root){ if(!root||root.nodeType!==1) return;
   const els=root.matches&&root.matches("span,small,b,div,em,strong,i,p,a")?[root,...root.querySelectorAll("span,small,b,div,em,strong,i,p")]:[...root.querySelectorAll("span,small,b,div,em,strong,i,p")];
   els.forEach(el=>{ if(el.childElementCount||el.closest(GSKIP)) return; const t=el.textContent.trim(); if(!t) return;
@@ -1855,3 +1855,44 @@ openGroup=function(g){
 const _openSheetPast=openSheet;
 openSheet=function(e){ _openSheetPast(e); if(!e||e.d>=TODAY) return; const sh=document.getElementById("sheet");
   const h2=sh.querySelector("h2"); if(h2&&!sh.querySelector(".pastbadge")) h2.insertAdjacentHTML("beforebegin",'<div class="pastbadge">終わったライブ</div>'); };
+
+/* ===== 2026-12-24 新しいデザイン「開演前のフロア」 ===== */
+// ペンライトの列：渡した色の数だけ光る（揺れ方は並び順で決め、毎回同じ見た目にする）
+function crowdHtml(cols,big){ return `<div class="crowd" aria-hidden="true">${cols.map((c,i)=>`<i style="--c:${c};--h:${(big?15:12)+((i*7)%5)*(big?3:2)}px;--t:${((i*37)%17)-8}deg;--dl:-${((i*53)%19)/10}s"></i>`).join("")}</div>`; }
+// 次のライブ：「行く」→ 推し → 今日いちばん多く出るライブ、の順に探す
+function stagePick(){ const n=nowM();
+  const ahead=e=>{ if(e.d>TODAY) return true; if(e.d<TODAY) return false; const [s,en]=span(e); const m=toM(en||s); return m==null||m+(en?0:30)>n; };
+  const ord=(a,b)=>(a.d+(span(a)[0]||"99").padStart(5,"0")).localeCompare(b.d+(span(b)[0]||"99").padStart(5,"0"));
+  const up=DATA.events.filter(e=>e.d>=TODAY&&ahead(e)&&!e.n.includes("仮")).sort(ord);
+  const g=up.find(e=>going.has(key(e))); if(g){ const ln=lineupOf(g), mine=ln.filter(x=>going.has(key(x))); // イベントごと「行く」のときは、推しの出番→いなければイベント全体
+    if(mine.length>1){ const os=mine.filter(x=>oshi.has(x.g)&&ahead(x)).sort(ord)[0]; return os?{e:os,why:"次に行くライブ"}:{e:g,why:"次に行くライブ",all:ln}; } return {e:g,why:"次に行くライブ"}; }
+  const o=up.find(e=>oshi.has(e.g)); if(o) return {e:o,why:"推しの次のライブ"};
+  if(!up.length) return null; const d=up[0].d; const c=clusters(up.filter(e=>e.d===d)).sort((a,b)=>b.evs.length-a.evs.length)[0];
+  return c?{e:c.evs[0],why:d===TODAY?"今日のライブ":"次のライブ",all:lineupOf(c.evs[0]).length>1?lineupOf(c.evs[0]):null}:null; }
+// 出番の時間が分からない組は「出演中」と書かず「開催中」にする
+function stageLeft(e,all){ const s=toM((all?(doorsOf(all)[1]||span(all[0])[0]):span(e)[0])||e.st||""); const days=Math.round((Date.parse(e.d)-Date.parse(TODAY))/864e5);
+  if(days>0) return days===1?"明日":`あと${days}日`; if(s==null) return "今日"; const r=s-nowM(); if(r<=0) return span(e)[0]&&!all?"出演中":"開催中"; return r>=60?`<span>あと${Math.floor(r/60)}時間</span>${r%60?`<span>${r%60}分</span>`:""}`:`あと${r}分`; }
+function stageHtml(){ const p=stagePick(); if(!p) return ""; const e=p.e, i=DATA.events.indexOf(e); const line=lineupOf(e); const [s,en]=span(e); const [op,st]=doorsOf(line);
+  const facts=[]; if(!p.all&&s) facts.push(["出番",s+(en?"〜"+en:"")]); if(!p.all&&(e.gt||[]).length&&e.gt[0]!=="終演後"){ const [a,b]=gspan(e.gt[0]); facts.push(["特典会",a+(b?"〜"+b:"")]); }
+  if(facts.length<2&&op) facts.push(["開場",op]); if(facts.length<2&&st) facts.push(["開演",st]);
+  const gs=p.all?`<span class="gp" style="--c:#db006e">${new Set(p.all.map(x=>x.g)).size}組が出演</span>`:`<span class="gp" style="--c:${color(e.g)}">${esc(e.g)}</span>`;
+  const cols=[...new Set(line.map(x=>x.g))].map(color); while(cols.length<16) cols.push(...cols.slice(0,16-cols.length));
+  // いまステージに出ている組と、次の組（今日・時間が分かるときだけ）
+  let air=""; if(e.d===TODAY){ const n=nowM(); const t=line.map(x=>({g:x.g,a:toM(span(x)[0]),b:toM(span(x)[1]),s:span(x)[0]})).filter(x=>x.a!=null).sort((a,b)=>a.a-b.a);
+    const cur=t.filter(x=>x.b!=null&&x.a<=n&&n<x.b).pop(), nx=t.find(x=>x.a>n);
+    if(cur||nx) air=`<button type="button" class="onair" data-i="${i}">${cur?`<span class="pulse"></span><span class="oa"><small>いま</small><b>${esc(cur.g)}</b></span>`:""}${cur&&nx?'<span class="sep"></span>':""}${nx?`<span class="oa"><small>つぎ ${esc(nx.s)}</small><b>${esc(nx.g)}</b></span>`:""}</button>`; }
+  return `<section class="stage"><span class="beam"></span><span class="beam"></span><span class="beam"></span>
+   <div class="stk">${p.why}</div>
+   <button type="button" class="hero2" data-i="${i}" style="--c:${p.all?"#e0218a":color(e.g)}"><span class="h2in"><span class="h2m"><span class="h2g">${gs}</span><span class="h2t" style="display:block">${esc(cleanTitle(e.t))}</span>
+     <span class="h2f">${facts.map(([a,b])=>`<div><small>${a}</small><b>${esc(b)}</b></div>`).join("")}</span>${e.v?`<span class="h2v" style="display:block">${esc(e.v)}</span>`:""}</span>
+     <span class="h2s"><small>${parse(e.d).m}月</small><b>${parse(e.d).d}</b><small>${WD[dow(e.d)]}曜日</small><span class="cdw">${stageLeft(e,p.all)}</span></span></span></button>
+   ${air}${crowdHtml(cols.slice(0,34),true)}</section>`; }
+const _renderMyStage=renderMy;
+renderMy=function(){ _renderMyStage(); const my=document.getElementById("my"); if(!my) return; const h=stageHtml(); if(h) my.insertAdjacentHTML("afterbegin",h); paintTickets(my); };
+// 半券の色と、出演する組の数だけのペンライト
+function paintTickets(root){ root.querySelectorAll(".ev.tk[data-i]").forEach(b=>{ const e=DATA.events[+b.dataset.i]; if(e) b.style.setProperty("--gc",color(e.g)); });
+  root.querySelectorAll(".evh[data-ch]").forEach(h=>{ if(h.querySelector(".crowd")) return; const e=DATA.events[+h.dataset.ch]; if(!e) return; const cols=[...new Set(lineupOf(e).map(x=>x.g))].map(color); h.insertAdjacentHTML("beforeend",crowdHtml(cols.slice(0,34))); }); }
+const _renderMainStage=renderMain;
+renderMain=function(){ _renderMainStage.apply(this,arguments); const m=document.getElementById("main"); if(m) paintTickets(m); };
+setInterval(()=>{ if(tab!=="my"||document.hidden) return; const old=document.querySelector("#my .stage"); const h=stageHtml(); if(old&&h){ const d=document.createElement("div"); d.innerHTML=h; old.querySelector(".hero2").replaceWith(d.querySelector(".hero2")); const a=old.querySelector(".onair"), b=d.querySelector(".onair"); if(a&&b) a.replaceWith(b); else if(a) a.remove(); } },60000);
+render();

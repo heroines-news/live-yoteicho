@@ -1863,7 +1863,8 @@ function stagePick(){ const n=nowM();
   const ahead=e=>{ if(e.d>TODAY) return true; if(e.d<TODAY) return false; const [s,en]=span(e); const m=toM(en||s); return m==null||m+(en?0:30)>n; };
   const ord=(a,b)=>(a.d+(span(a)[0]||"99").padStart(5,"0")).localeCompare(b.d+(span(b)[0]||"99").padStart(5,"0"));
   const up=DATA.events.filter(e=>e.d>=TODAY&&ahead(e)&&!e.n.includes("仮")).sort(ord);
-  const g=up.find(e=>going.has(key(e))); if(g) return {e:g,why:"次に行くライブ"};
+  const g=up.find(e=>going.has(key(e))); if(g){ const ln=lineupOf(g), mine=ln.filter(x=>going.has(key(x))); // イベントごと「行く」のときは、推しの出番→いなければイベント全体
+    if(mine.length>1){ const os=mine.filter(x=>oshi.has(x.g)&&ahead(x)).sort(ord)[0]; return os?{e:os,why:"次に行くライブ"}:{e:g,why:"次に行くライブ",all:ln}; } return {e:g,why:"次に行くライブ"}; }
   const o=up.find(e=>oshi.has(e.g)); if(o) return {e:o,why:"推しの次のライブ"};
   if(!up.length) return null; const d=up[0].d; const c=clusters(up.filter(e=>e.d===d)).sort((a,b)=>b.evs.length-a.evs.length)[0];
   return c?{e:c.evs[0],why:d===TODAY?"今日のライブ":"次のライブ",all:lineupOf(c.evs[0]).length>1?lineupOf(c.evs[0]):null}:null; }

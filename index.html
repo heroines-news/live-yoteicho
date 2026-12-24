@@ -624,6 +624,67 @@ input,textarea,select{font-size:max(16px,1em)}
 .lab.lat{white-space:nowrap;word-break:normal;display:block;text-overflow:clip;font-size:calc(min(calc(9px * var(--z,1)),2.6vw) * var(--lf,1))}
 .stamp span.l{font-size:29px}
 .lu{flex-wrap:wrap;row-gap:6px}.lu .gp{flex-shrink:0;max-width:100%}
+/* ===== 2026-12-24 新しいデザイン「開演前のフロア」：上は暗い会場とペンライト、下は明るいチケット ===== */
+:root{--floor:#140d22;--floor2:#22143a;--num:"DIN Alternate","Avenir Next","Hiragino Sans","Noto Sans JP",sans-serif}
+header{background:var(--floor);color:#fff;border-bottom:0;backdrop-filter:none;-webkit-backdrop-filter:none;isolation:isolate}
+header::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 120% at 8% -30%,rgba(255,50,153,.55),transparent 70%),radial-gradient(46% 110% at 52% -40%,rgba(70,130,255,.5),transparent 70%),radial-gradient(50% 120% at 98% -30%,rgba(150,80,255,.55),transparent 70%)}
+header h1{color:#fff;font-size:18px}.brand small{color:rgba(255,255,255,.72)}
+.bell,.top .bell{background:rgba(255,255,255,.14);color:#fff}
+.dot{background:var(--a1)!important;border-color:var(--floor)}
+.seg{background:rgba(255,255,255,.13)}.seg button{color:rgba(255,255,255,.78);min-height:36px}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:none}
+/* ホームのいちばん上：次のライブのステージ */
+.stage{position:relative;margin:-6px -12px 16px;padding:14px 14px 30px;background:linear-gradient(var(--floor),var(--floor2) 62%,#3a1a52);color:#fff;overflow:hidden;border-radius:0 0 26px 26px;isolation:isolate}
+.stage .beam{position:absolute;z-index:-1;top:-40px;width:120px;height:360px;transform-origin:50% 0;opacity:.5;filter:blur(6px);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);background:linear-gradient(transparent 9%,var(--b) 30%,transparent 88%);animation:beam 7s ease-in-out infinite alternate}
+.stage .beam:nth-child(1){left:0;--b:#ff3299;--r:-26deg;--r2:-8deg}
+.stage .beam:nth-child(2){left:calc(50% - 60px);--b:#4b7dff;--r:14deg;--r2:-12deg;animation-duration:9s}
+.stage .beam:nth-child(3){right:0;--b:#a05bff;--r:26deg;--r2:6deg;animation-duration:8s}
+@keyframes beam{from{transform:rotate(var(--r))}to{transform:rotate(var(--r2))}}
+.stage .crowd{position:absolute;left:0;right:0;bottom:-2px;height:34px;z-index:1;display:flex;align-items:flex-end;justify-content:space-around;pointer-events:none}
+.crowd i{width:4px;height:var(--h);border-radius:3px;background:linear-gradient(#fff,var(--c) 45%);box-shadow:0 0 9px 1px var(--c);transform:rotate(var(--t));transform-origin:50% 100%;animation:sway 1.9s ease-in-out infinite alternate;animation-delay:var(--dl)}
+@keyframes sway{from{transform:rotate(calc(var(--t) - 7deg))}to{transform:rotate(calc(var(--t) + 7deg))}}
+.stk{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;margin:0 2px 9px}.stk span{color:rgba(255,255,255,.74);font-weight:700}
+.hero2{display:block;width:100%;text-align:left;border:0;padding:0;color:var(--ink);background:none;position:relative;filter:drop-shadow(0 14px 26px rgba(0,0,0,.45));font-family:inherit;margin-bottom:12px}
+.h2in{display:grid;grid-template-columns:minmax(0,1fr) 84px;border-radius:18px;overflow:hidden;
+  -webkit-mask:radial-gradient(circle 9px at calc(100% - 84px) 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 9px at calc(100% - 84px) 100%,#0000 98%,#000) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle 9px at calc(100% - 84px) 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 9px at calc(100% - 84px) 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
+.h2m{background:#fffdf8;padding:14px 12px 14px 15px;min-width:0}
+.h2m .h2g{display:flex;flex-wrap:wrap;gap:4px}.h2m .h2t{font-size:18px;font-weight:900;line-height:1.32;margin:7px 0 8px;overflow-wrap:anywhere}
+.h2f{display:flex;flex-wrap:wrap;gap:6px 16px}.h2f div{min-width:0}.h2f small{display:block;font-size:11px;font-weight:700;color:var(--sub)}.h2f b{font-family:var(--num);font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.h2v{font-size:12.5px;font-weight:700;color:var(--sub);margin-top:8px;overflow-wrap:anywhere}
+.h2s{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 82%,#fff),var(--c) 45%,color-mix(in srgb,var(--c) 72%,#1a0830));color:#fff;border-left:2px dashed rgba(255,255,255,.75);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 4px;text-align:center}
+.h2s small{font-size:12px;font-weight:800;white-space:nowrap}.h2s b{font-family:var(--num);font-size:38px;line-height:1;font-weight:800}.h2s .cdw{font-size:12px;font-weight:800;margin-top:5px;background:rgba(0,0,0,.28);border-radius:10px;padding:3px 8px;line-height:1.3;max-width:74px}.cdw span{display:block;white-space:nowrap}
+.onair{display:flex;align-items:center;gap:10px;width:100%;border:0;text-align:left;font-family:inherit;color:#fff;background:rgba(255,255,255,.12);border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.onair .oa{flex:1;min-width:0}.onair small{display:block;font-size:11px;font-weight:700;color:rgba(255,255,255,.74)}.onair b{display:block;font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.onair .sep{width:1px;align-self:stretch;background:rgba(255,255,255,.22)}
+.pulse{flex:none;width:9px;height:9px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 0 0 rgba(255,77,94,.7);animation:pu 1.6s infinite}@keyframes pu{to{box-shadow:0 0 0 10px rgba(255,77,94,0)}}
+/* 何組も出るライブ：出演する組の数だけペンライトが並ぶ */
+.evh{background:linear-gradient(120deg,var(--floor),var(--floor2) 60%,#43205f)!important;border-bottom:0;padding:14px 14px 30px;overflow:hidden;color:#fff}
+.evh::before,.evh::after{display:none}
+.evk{color:#ff9acb;letter-spacing:0;font-size:12px}.evt{font-size:17px}.evm,.evm .drs{color:rgba(255,255,255,.8)}.evm svg{color:rgba(255,255,255,.6)}.evm .city{background:rgba(255,255,255,.16);color:#fff}
+.evh .crowd{position:absolute;left:8px;right:8px;bottom:-3px;height:26px;display:flex;align-items:flex-end;justify-content:space-around}
+.evc.done .evh .crowd i{animation:none;opacity:.5}
+.ttr .tm2{font-family:var(--num);font-size:14px;width:92px}
+/* 1組のライブ：半券をグループの色に */
+.ev.tk .tm{background:color-mix(in srgb,var(--gc,#ff3299) 14%,#fff);color:color-mix(in srgb,var(--gc,#db006e) 74%,#000);font-family:var(--num);font-size:17px;border-right-color:color-mix(in srgb,var(--gc,#ff3299) 34%,#fff)}
+.ev.tk.go .tm{background:var(--gc,var(--a1));color:#fff}.ev.tk .tm.no{font-size:11px}.ev.tk.go .tm small,.ev.tk.go .tm::after{color:#fff}
+.dp b,.sd b,.cell .num{font-family:var(--num)}
+.sd.on{background:var(--floor);box-shadow:0 0 0 2px var(--a1)}
+/* ホームのカレンダーは、予定のない週を低くして全体を見やすく */
+#my .cell{min-height:calc(50px * var(--z,1))}
+#my>h3{font-size:16px}
+/* 下のメニュー：選んでいない絵も同じ大きさに */
+#nav button svg{width:24px!important;height:24px!important;padding:4px}
+#nav button.on svg{padding:11px}
+#nav button{font-size:11px;color:#77708c}#nav button.on{color:var(--a2)}
+/* 詳しい画面の「この日の流れ」 */
+.fl-t{font-family:var(--num);font-size:14px}.flow .luh{font-size:15px}
+/* 細い画面では英字のグループ名をもう少し小さく（文字が切れないように） */
+@media (max-width:375px){.lab.lat{font-size:calc(min(calc(9px * var(--z,1)),2.6vw) * var(--lf,1) * .8)}}
+/* 「行く」がいちばん目立つように、「注目する」は枠だけにする */
+#sheet .btn[data-a="watch"]{background:#fff!important;color:var(--a2)!important;box-shadow:inset 0 0 0 2px var(--a1)!important}
+@media (prefers-reduced-motion:reduce){.beam,.crowd i,.pulse{animation:none!important}}
 </style>
 </head>
 <body>
