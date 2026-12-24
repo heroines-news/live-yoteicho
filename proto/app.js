@@ -740,7 +740,7 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
 /* ===== A案：チケット風の見た目 ===== */
 // カレンダーの小さい名前：英語の名前は途中で切れて2行にならないよう、1行に収まる大きさに縮める（2026-12-22）
 const labLat=g=>/^[\x20-\x7E]+$/.test(short(g))?" lat":"";
-const labFit=g=>{ const n=short(g).length; return labLat(g)&&n>5?`;--lf:${Math.max(.44,4.3/n).toFixed(2)}`:""; };
+const labFit=g=>{ const n=short(g).length; return labLat(g)&&n>5?`;--lf:${Math.max(.56,4.8/n).toFixed(2)}`:""; };
 function datePlate(d){ const p=parse(d); return `<span class="dp"><b>${p.d}</b><span>${p.m}月<br>${WD[dow(d)]}曜</span></span>`; }
 const _openSheetTk=openSheet;
 openSheet=function(e){ _openSheetTk(e); const sh=document.getElementById("sheet"); const g=sh&&sh.querySelector(".grab");
@@ -1877,7 +1877,7 @@ function stageHtml(){ const p=stagePick(); if(!p) return ""; const e=p.e, i=DATA
   const cols=[...new Set(line.map(x=>x.g))].map(color); while(cols.length<16) cols.push(...cols.slice(0,16-cols.length));
   // いまステージに出ている組と、次の組（今日・時間が分かるときだけ）
   let air=""; if(e.d===TODAY){ const n=nowM(); const t=line.map(x=>({g:x.g,a:toM(span(x)[0]),b:toM(span(x)[1]),s:span(x)[0]})).filter(x=>x.a!=null).sort((a,b)=>a.a-b.a);
-    const cur=t.find(x=>x.b!=null&&x.a<=n&&n<x.b), nx=t.find(x=>x.a>n);
+    const cur=t.filter(x=>x.b!=null&&x.a<=n&&n<x.b).pop(), nx=t.find(x=>x.a>n);
     if(cur||nx) air=`<button type="button" class="onair" data-i="${i}">${cur?`<span class="pulse"></span><span class="oa"><small>いま</small><b>${esc(cur.g)}</b></span>`:""}${cur&&nx?'<span class="sep"></span>':""}${nx?`<span class="oa"><small>つぎ ${esc(nx.s)}</small><b>${esc(nx.g)}</b></span>`:""}</button>`; }
   return `<section class="stage"><span class="beam"></span><span class="beam"></span><span class="beam"></span>
    <div class="stk">${p.why}</div>

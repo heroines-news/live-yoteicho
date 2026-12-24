@@ -679,6 +679,10 @@ header h1{color:#fff;font-size:18px}.brand small{color:rgba(255,255,255,.72)}
 #nav button{font-size:11px;color:#77708c}#nav button.on{color:var(--a2)}
 /* 詳しい画面の「この日の流れ」 */
 .fl-t{font-family:var(--num);font-size:14px}.flow .luh{font-size:15px}
+/* 細い画面では英字のグループ名をもう少し小さく（文字が切れないように） */
+@media (max-width:375px){.lab.lat{font-size:calc(min(calc(9px * var(--z,1)),2.6vw) * var(--lf,1) * .8)}}
+/* 「行く」がいちばん目立つように、「注目する」は枠だけにする */
+#sheet .btn[data-a="watch"]{background:#fff!important;color:var(--a2)!important;box-shadow:inset 0 0 0 2px var(--a1)!important}
 @media (prefers-reduced-motion:reduce){.beam,.crowd i,.pulse{animation:none!important}}
 </style>
 </head>
