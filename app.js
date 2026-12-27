@@ -2,6 +2,9 @@
 const LS={getItem:k=>{try{const v=localStorage.getItem(k);return v!==null?v:localStorage.getItem("proto:"+k);}catch(e){return null;}},setItem:(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}},removeItem:k=>{try{localStorage.removeItem(k);}catch(e){}}};
 
 const DATA = window.__DATA__;
+// 販売の「開始」は別の欄（ks）で届く。締切と取りちがえないよう印（s）を付けて一緒に並べ、「から」「まで」を分けて出す（2026-12-28）
+DATA.events.forEach(e=>{ if(e.ks) e.k=(e.k||[]).concat(e.ks.map(t=>({...t,s:1}))).sort((x,y)=>x.u<y.u?-1:1); });
+const kma=t=>t.s?"から":"まで";
 // 終わったライブ（past.json）を前につなげる。e.past=1 の印つき（2026-12-20 そうたさんの指示：全グループの過去の予定も見られるように）
 if(window.__PAST__&&Array.isArray(window.__PAST__.events)){ const have=new Set(DATA.events.map(e=>e.g+"|"+e.d+"|"+e.t));
   DATA.events=window.__PAST__.events.filter(e=>!have.has(e.g+"|"+e.d+"|"+e.t)).map(e=>Object.assign(e,{past:1})).concat(DATA.events); }
@@ -123,7 +126,7 @@ function renderMy(){
      <div class="daylist"><h3>${md(selGo)}(${WD[dow(selGo)]})に行く予定</h3>${gSel.length?gSel.map(evCard).join(""):'<div class="empty small">この日に行く予定はありません</div>'}</div>
      <h3>✓ 行く予定のライブ（${g.length}）</h3>${g.length?g.map(evCard).join(""):'<div class="empty small">予定をタップして「このライブに行く」を押すと、ここに並びます</div>'}
      <h3>★ 注目しているライブ（${w.length}）</h3>${w.length?w.map(evCard).join(""):'<div class="empty small">予定をタップして「注目する」を押すと、ここに並びます。チケットや申込の情報が出たら、アプリを開いたときにお知らせします</div>'}
-     ${tk.length?`<h3>🎫 注目ライブの申込情報</h3>${tk.flatMap(e=>e.k.map(k=>`<div class="tkr card"><b>${esc(e.g)}｜${esc(e.t)}</b><span>${esc(k.w)}：${md(k.u.slice(0,10))}(${WD[dow(k.u.slice(0,10))]}) ${esc(k.u.slice(11))}まで</span>${k.src?`<a href="${esc(k.src)}" target="_blank" rel="noopener">公式の投稿を見る</a>`:""}</div>`)).join("")}`:""}`;
+     ${tk.length?`<h3>🎫 注目ライブの申込情報</h3>${tk.flatMap(e=>e.k.map(k=>`<div class="tkr card"><b>${esc(e.g)}｜${esc(e.t)}</b><span>${esc(k.w)}：${md(k.u.slice(0,10))}(${WD[dow(k.u.slice(0,10))]}) ${esc(k.u.slice(11))}${kma(k)}</span>${k.src?`<a href="${esc(k.src)}" target="_blank" rel="noopener">公式の投稿を見る</a>`:""}</div>`)).join("")}`:""}`;
 }
 function render(){
   const L=tab==="list", M=tab==="my", S=tab==="settings";
@@ -156,7 +159,7 @@ function openSheet(e){
    <div class="row"><span>時間</span><span>${t?esc(t.replace("-","〜")):"未定"}</span></div>
    <div class="row"><span>会場</span><span>${e.v?esc(e.v):"—"}</span></div>
    <div class="row"><span>情報元</span><span>${esc(e.s)}</span></div>${ticketLinks(e)}${officialLink(e)}${e.u?'<div class="row"><span>状態</span><span>未確定（詳細が出たらお知らせします）</span></div>':''}
-   ${e.k.length?`<div class="tks"><div class="tkh">🎫 チケット・申込</div>${e.k.map(k=>`<div class="tkr"><b>${esc(k.w)}</b><span>${md(k.u.slice(0,10))}(${WD[dow(k.u.slice(0,10))]}) ${esc(k.u.slice(11))}まで</span>${k.src?`<a href="${esc(k.src)}" target="_blank" rel="noopener">公式の投稿を見る</a>`:""}</div>`).join("")}</div>`:`<div class="tks none">チケット・申込の情報はまだありません。${watch.has(key(e))?"出たらお知らせします。":"「注目する」にすると、出たときにお知らせします。"}</div>`}
+   ${e.k.length?`<div class="tks"><div class="tkh">🎫 チケット・申込</div>${e.k.map(k=>`<div class="tkr"><b>${esc(k.w)}</b><span>${md(k.u.slice(0,10))}(${WD[dow(k.u.slice(0,10))]}) ${esc(k.u.slice(11))}${kma(k)}</span>${k.src?`<a href="${esc(k.src)}" target="_blank" rel="noopener">公式の投稿を見る</a>`:""}</div>`).join("")}</div>`:`<div class="tks none">チケット・申込の情報はまだありません。${watch.has(key(e))?"出たらお知らせします。":"「注目する」にすると、出たときにお知らせします。"}</div>`}
    <div class="btns">
      <button type="button" class="btn ${going.has(key(e))?'sub':''}" data-a="go" data-i="${DATA.events.indexOf(e)}">${e.d<TODAY?(going.has(key(e))?"✓ 行った（タップで外す）":"このライブに行った"):(going.has(key(e))?"✓ 行く予定（タップで外す）":"このライブに行く")}</button>
      <button type="button" class="btn ${watch.has(key(e))?'sub':''}" data-a="watch" data-i="${DATA.events.indexOf(e)}">${watch.has(key(e))?"★ 注目中（タップで外す）":"★ 注目する（申込情報が出たらお知らせ）"}</button></div>`; // 「iPhoneのカレンダーに追加」は一旦外した（2026-12-17、そうたさんの指示）
@@ -167,7 +170,7 @@ function inboxItems(){
   DATA.events.forEach(e=>{
     const k=key(e);
     const mark = going.has(k) ? "行く予定" : watch.has(k) ? "注目" : "";
-    if(mark&&notify.ticket) e.k.forEach(t=>{ if(t.u.slice(0,10)>=TODAY) items.push({id:"tk|"+k+"|"+t.w, ic:"🎫", t:`【${mark}】${e.g}「${e.t}」の${t.w}が出ています`, sub:`${md(t.u.slice(0,10))}(${WD[dow(t.u.slice(0,10))]}) ${t.u.slice(11)}まで`, i:DATA.events.indexOf(e), sort:t.u, mine:true}); });
+    if(mark&&notify.ticket) e.k.forEach(t=>{ if(t.u.slice(0,10)>=TODAY) items.push({id:"tk|"+k+"|"+t.w, ic:"🎫", t:`【${mark}】${e.g}「${e.t}」の${t.w}が出ています`, sub:`${md(t.u.slice(0,10))}(${WD[dow(t.u.slice(0,10))]}) ${t.u.slice(11)}${kma(t)}`, i:DATA.events.indexOf(e), sort:t.u, mine:true}); });
     if(e.d>=TODAY && (mark||oshi.has(e.g)) && notify.detail) (e.up||[]).forEach(u=>items.push({id:"up|"+k+"|"+u.from, ic:"📝", t:`${mark?`【${mark}】`:""}${e.g}の${md(e.d)}${u.from?`「${u.from}」`:"の予定"}の詳細が出ました`, sub:`「${e.t}」${e.v?` 📍 ${e.v}`:""}${e.tm[0]?` ${e.tm[0].replace("-","〜")}`:""}`, i:DATA.events.indexOf(e), sort:"1"+u.at, mine:true}));
     if(e.d>=TODAY && oshi.has(e.g) && notify.newev && e.n && e.n>=addDays(TODAY,-7)) items.push({id:"nw|"+k, ic:"🆕", t:`${e.g}の新しい予定：${md(e.d)}「${e.t}」`, sub:(e.v?`📍 ${e.v}`:"会場未定")+`（${md(e.n)}に追加）`, i:DATA.events.indexOf(e), sort:"2"+e.n, mine:true});
     const mine = going.has(k) || oshi.has(e.g);
@@ -777,20 +780,21 @@ function importantItems(){
     if(x.kind!=="dl"){ merged.push(x); return; }
     // 締切の種類（FC先行・一般販売など）が同じものだけまとめる。「チケット」「受付」などの言い方の違いは同じとみなす
     const w=String(x.t.w||"").replace(/チケット|受付|の締切|締切|応募|[（(][^）)]*[）)]|[^\p{L}\p{N}]/gu,"").toLowerCase();
-    const k=x.e.d+"|"+cleanTitle(x.e.t).replace(/[^\p{L}\p{N}]/gu,"").toLowerCase()+"|"+x.t.u+"|"+w;
+    const k=(x.t.s?"s|":"")+x.e.d+"|"+cleanTitle(x.e.t).replace(/[^\p{L}\p{N}]/gu,"").toLowerCase()+"|"+x.t.u+"|"+w;
     const m=seenKey[k];
     if(m){ if(!m.gs.includes(x.e.g)) m.gs.push(x.e.g); const rank={"行く予定":3,"注目":2,"推し":1}; if(rank[x.mine]>rank[m.mine]) m.mine=x.mine; return; }
     x.gs=[x.e.g]; seenKey[k]=x; merged.push(x);
   });
   return merged;
 }
-function dueLabel(u){ const d=u.slice(0,10); const diff=Math.round((Date.UTC(parse(d).y,parse(d).m-1,parse(d).d)-Date.UTC(parse(TODAY).y,parse(TODAY).m-1,parse(TODAY).d))/864e5);
+function dueLabel(u,s){ const d=u.slice(0,10); const diff=Math.round((Date.UTC(parse(d).y,parse(d).m-1,parse(d).d)-Date.UTC(parse(TODAY).y,parse(TODAY).m-1,parse(TODAY).d))/864e5);
+  if(s) return diff<=0?["今日から","hot"]:diff===1?["明日から","warm"]:[`${diff}日後から`,""];
   return diff<=0?["今日まで","hot"]:diff===1?["明日まで","hot"]:diff<=3?[`あと${diff}日`,"warm"]:[`あと${diff}日`,""]; }
 function importantHtml(){
   const items=importantItems(); if(!items.length) return "";
   const row=x=>{ const i=DATA.events.indexOf(x.e);
-    if(x.kind==="dl"){ const [lab,cls]=dueLabel(x.t.u);
-      return `<button type="button" class="imp" data-i="${i}"><span class="due ${cls}">${lab}</span><span class="it"><b>${esc(cleanTitle(x.e.t))}</b><small class="ev2">${md(x.e.d)}(${WD[dow(x.e.d)]})・${esc((x.gs||[x.e.g]).join("・"))}${x.e.v?`・${esc(x.e.v)}`:""}</small><small>${esc(x.t.w)}：${md(x.t.u.slice(0,10))}(${WD[dow(x.t.u.slice(0,10))]}) ${esc(x.t.u.slice(11))}まで${(x.e.tx||[]).length?`（${esc(x.e.tx[0].n)}）`:""}</small></span><span class="who">${x.mine}</span></button>`; }
+    if(x.kind==="dl"){ const [lab,cls]=dueLabel(x.t.u,x.t.s);
+      return `<button type="button" class="imp" data-i="${i}"><span class="due ${cls}">${lab}</span><span class="it"><b>${esc(cleanTitle(x.e.t))}</b><small class="ev2">${md(x.e.d)}(${WD[dow(x.e.d)]})・${esc((x.gs||[x.e.g]).join("・"))}${x.e.v?`・${esc(x.e.v)}`:""}</small><small>${esc(x.t.w)}：${md(x.t.u.slice(0,10))}(${WD[dow(x.t.u.slice(0,10))]}) ${esc(x.t.u.slice(11))}${kma(x.t)}${(x.e.tx||[]).length?`（${esc(x.e.tx[0].n)}）`:""}</small></span><span class="who">${x.mine}</span></button>`; }
     return `<button type="button" class="imp" data-i="${i}"><span class="due info">詳細</span><span class="it"><b>${esc(cleanTitle(x.e.t))}</b><small class="ev2">${md(x.e.d)}(${WD[dow(x.e.d)]})・${esc(x.e.g)}</small><small>「${esc(x.u.from)}」の詳しい内容が出ました</small></span><span class="who">${x.mine}</span></button>`; };
   const SHOW=4;
   return `<div class="imps"><h3>締切・大事なお知らせ <span class="cnt">${items.length}件</span></h3>${items.slice(0,SHOW).map(row).join("")}${items.length>SHOW?`<details><summary>ほか${items.length-SHOW}件を見る</summary>${items.slice(SHOW).map(row).join("")}</details>`:""}</div>`;
@@ -1393,18 +1397,18 @@ renderMy=function(){ _renderMyCl(); const my=document.getElementById("my"); if(!
 };
 
 /* ---- ④ 予定に結びつかない締切（リーグ投票など） ---- */
-const freeDl=()=>(DATA.dl||[]).filter(d=>{ const n=nowMin(); const now=`${TODAY} ${String(Math.floor(Math.max(n,0)/60)).padStart(2,"0")}:${String(Math.max(n,0)%60).padStart(2,"0")}`;
+const freeDl=()=>(DATA.dl||[]).concat((DATA.dls||[]).map(x=>({...x,s:1}))).filter(d=>{ const n=nowMin(); const now=`${TODAY} ${String(Math.floor(Math.max(n,0)/60)).padStart(2,"0")}:${String(Math.max(n,0)%60).padStart(2,"0")}`;
   if(d.u<now) return false; if(oshi.has(d.g)) return true;
   const mine=DATA.events.some(e=>(going.has(key(e))||watch.has(key(e)))&&e.g===d.g&&e.d>=TODAY&&e.d<=addDays(TODAY,30)); if(mine) return true;
   return !oshi.size&&/投票/.test(d.w); });
 const _importantHtmlF=importantHtml;
 importantHtml=function(){ let h=_importantHtmlF(); const fs=freeDl(); if(!fs.length) return h;
-  const rows=fs.map(d=>{ const [lab,cls]=dueLabel(d.u); return `<a class="imp" href="${esc(d.src)}" target="_blank" rel="noopener"><span class="due ${cls}">${lab}</span><span class="it"><b>${esc(d.w)}</b><small class="ev2">${esc(d.g)}${d.ev?`・${esc(cleanTitle(d.ev))}`:""}</small><small>${md(d.u.slice(0,10))}(${WD[dow(d.u.slice(0,10))]}) ${esc(d.u.slice(11))}まで（公式の投稿を開く）</small></span><span class="who">${/投票/.test(d.w)?"投票":"締切"}</span></a>`; }).join("");
+  const rows=fs.map(d=>{ const [lab,cls]=dueLabel(d.u,d.s); return `<a class="imp" href="${esc(d.src)}" target="_blank" rel="noopener"><span class="due ${cls}">${lab}</span><span class="it"><b>${esc(d.w)}</b><small class="ev2">${esc(d.g)}${d.ev?`・${esc(cleanTitle(d.ev))}`:""}</small><small>${md(d.u.slice(0,10))}(${WD[dow(d.u.slice(0,10))]}) ${esc(d.u.slice(11))}${kma(d)}（公式の投稿を開く）</small></span><span class="who">${/投票/.test(d.w)?"投票":d.s?"発売":"締切"}</span></a>`; }).join("");
   if(!h) return `<div class="imps"><h3>締切・大事なお知らせ <span class="cnt">${fs.length}件</span></h3>${rows}</div>`;
   return h.replace(/(<h3>締切・大事なお知らせ <span class="cnt">)(\d+)件/,(m,a,n)=>a+(+n+fs.length)+"件").replace("</h3>","</h3>"+rows); };
 const _inboxItemsF=inboxItems;
 inboxItems=function(){ const items=_inboxItemsF(); if(!notify.ticket) return items;
-  freeDl().forEach(d=>items.push({id:"fd|"+d.g+"|"+d.w+"|"+d.u, ic:/投票/.test(d.w)?"🗳":"🎫", t:`${d.g}の${d.w}`, sub:`${md(d.u.slice(0,10))}(${WD[dow(d.u.slice(0,10))]}) ${d.u.slice(11)}まで`, sort:d.u, mine:true, url:d.src}));
+  freeDl().forEach(d=>items.push({id:"fd|"+d.g+"|"+d.w+"|"+d.u, ic:/投票/.test(d.w)?"🗳":"🎫", t:`${d.g}の${d.w}`, sub:`${md(d.u.slice(0,10))}(${WD[dow(d.u.slice(0,10))]}) ${d.u.slice(11)}${kma(d)}`, sort:d.u, mine:true, url:d.src}));
   return items.sort((a,b)=>a.sort<b.sort?-1:1); };
 
 /* ---- ③⑤ きろく：イベント単位にまとめる ---- */
